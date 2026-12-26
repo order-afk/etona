@@ -153,6 +153,14 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
+    fun aspectMode_canBeSetDirectly_andCyclingGoesOnFromThere() = runBlocking {
+        repository.setAspectMode(AspectMode.FILL)
+        assertEquals(AspectMode.FILL, current().aspectMode)
+        repository.cycleAspectMode()
+        assertEquals(AspectMode.FIT, current().aspectMode)
+    }
+
+    @Test
     fun quality_outsideTheTvOptionsIsRefused_andUnknownValuesAreIgnored() = runBlocking<Unit> {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.setTvQuality(VideoQuality.P1440) }

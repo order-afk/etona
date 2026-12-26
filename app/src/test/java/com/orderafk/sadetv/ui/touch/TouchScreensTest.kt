@@ -191,7 +191,7 @@ class TouchScreensTest {
         nextFrame()
         compose.onNodeWithText("Görüntü: Sığdır").assertDoesNotExist()
         controls("Görüntü: Sığdır").assertIsDisplayed() // What a screen reader says for the button.
-        assertEquals(listOf("aspect", "aspect", "aspect"), events)
+        assertEquals(listOf("aspect ZOOM", "aspect FILL", "aspect FIT"), events)
     }
 
     @Test
@@ -424,9 +424,9 @@ class TouchScreensTest {
             override fun onNext() { events += "next" }
             override fun onZap(channelId: String) { events += "zap $channelId" }
             override fun onSelectQuality(quality: VideoQuality) { events += "quality $quality" }
-            override fun onCycleAspectMode() {
-                events += "aspect"
-                aspect = aspect.next()
+            override fun onSelectAspectMode(mode: AspectMode) {
+                events += "aspect $mode"
+                aspect = mode
             }
             override fun onTogglePause() { events += "togglePause" }
             override fun onToggleMute() {

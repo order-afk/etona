@@ -136,7 +136,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                 onCycleAspect = {
                     interactions++
                     aspectTapped = true
-                    actions.onCycleAspectMode()
+                    actions.onSelectAspectMode(state.aspectMode.next())
                 },
                 onToggleFavorite = {
                     interactions++

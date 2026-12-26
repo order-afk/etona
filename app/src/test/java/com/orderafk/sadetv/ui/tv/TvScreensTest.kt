@@ -819,6 +819,10 @@ class TvScreensTest {
             events += "aspect"
             aspect = aspect.next()
         }
+        override fun onSelectAspectMode(mode: AspectMode) {
+            events += "aspect $mode"
+            aspect = mode
+        }
         override fun onTogglePause() {
             events += "togglePause"
             playback = PlaybackState.Paused(channel(current), byUser = true)

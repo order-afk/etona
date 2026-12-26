@@ -72,6 +72,8 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         set(Keys.TV_QUALITY, quality.name)
     }
 
+    suspend fun setAspectMode(mode: AspectMode) = set(Keys.ASPECT_MODE, mode.name)
+
     /** Steps from what is stored, so that two quick presses are two steps. */
     suspend fun cycleAspectMode() {
         dataStore.edit { it[Keys.ASPECT_MODE] = it.aspectMode().next().name }
