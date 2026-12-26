@@ -8,7 +8,6 @@ import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
 import com.orderafk.sadetv.data.settings.VideoQuality
-import com.orderafk.sadetv.player.QualityPolicy
 
 // Labels shared by the Touch and TV UIs, so both always offer the same.
 
@@ -24,10 +23,16 @@ internal val UI_MODE_OPTIONS = listOf(
     UiMode.TV to R.string.ui_mode_tv,
 )
 
-@Composable
-internal fun VideoQuality.label(policy: QualityPolicy): String =
-    maxHeight?.let { stringResource(R.string.quality_height, it) }
-        ?: stringResource(R.string.quality_auto, policy.autoMaxHeight)
+@get:StringRes
+internal val VideoQuality.label: Int
+    get() = when (this) {
+        VideoQuality.AUTO -> R.string.quality_auto
+        VideoQuality.P1440 -> R.string.quality_1440
+        VideoQuality.P1080 -> R.string.quality_1080
+        VideoQuality.P720 -> R.string.quality_720
+        VideoQuality.P480 -> R.string.quality_480
+        VideoQuality.P360 -> R.string.quality_360
+    }
 
 @get:StringRes
 internal val AspectMode.label: Int

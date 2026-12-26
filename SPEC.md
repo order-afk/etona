@@ -21,14 +21,14 @@
    - `minBufferMs = 10_000`, `maxBufferMs = 25_000`, `bufferForPlaybackMs = 2_000`, `bufferForPlaybackAfterRebufferMs = 4_000`.
    - `targetBufferBytes`: `24 MB` (Touch mode), `40 MB` (TV mode).
 2. **Resolution Limits (`QualityPolicy`, applied through `TrackSelectionParameters`):** tracks above the limit are never selected, and the menus never offer them.
-   - **TV Mode:** fixed cap `1920×1080` (`Otomatik (Maks. 1080p)`, `1080p`, `720p`, `480p`).
+   - **TV Mode:** fixed cap `1920×1080` (`Otomatik (önerilen)`, `Çok net (1080p)`, `Net (720p)`, `Az internet (480p)`).
    - **Touch Mode:** the ceiling is the lowest of these, but at least 720p. It is worked out once per process (`DeviceProfile`):
      - **Screen:** the smallest of 720p, 1080p and 1440p that fills at least 85 % of the height a 16:9 picture gets on the panel.
      - **Device class:** 1440p only on tablets (smallest width ≥ 600dp) with at least 3.5 GiB RAM, otherwise 1080p. Never 4K.
      - **Decoder:** what a *hardware* H.264 decoder reports for 50 fps.
    - **Touch `Otomatik`** goes up to that ceiling, and stays at 720p on low-RAM devices and those with less than 2.5 GiB. It is also held at 720p while the network is metered (mobile data), and for a channel that starts while Android reports low memory. A quality chosen by hand is not held back by either.
    - **Decoder failure above 720p:** the same stream continues at 720p. After three such failures the process stays at 720p.
-   - The MatePad T8 therefore keeps exactly `Otomatik (Maks. 720p)`, `720p`, `480p`, `360p`.
+   - The MatePad T8 therefore keeps exactly `Otomatik (önerilen)`, `Net (720p)`, `Az internet (480p)`, `En az internet (360p)`.
 3. **Coil Limits:** `MemoryCache` max `10%` of heap; `DiskCache` max `32 MB`.
 4. **Compose & Build:** Enable R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) in `release`. No blur, heavy elevation shadows, or continuous animations on channel cards. Host `PlayerView` as a single stable instance inside `AndroidView` without resetting playback on recomposition.
 

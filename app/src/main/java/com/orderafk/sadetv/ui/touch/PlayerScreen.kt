@@ -167,7 +167,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                             panel = null
                             actions.onSelectQuality(option)
                         }) {
-                            Text(option.label(state.policy), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(option.label), style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
