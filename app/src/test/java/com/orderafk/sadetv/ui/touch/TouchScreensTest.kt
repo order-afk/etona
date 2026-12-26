@@ -273,7 +273,7 @@ class TouchScreensTest {
         compose.onNodeWithText("Kapat").assertDoesNotExist()
 
         controls("Kalite").performClick()
-        compose.onNodeWithText("Otomatik (Maks. 720p)").assertExists()
+        compose.onNodeWithText("Otomatik (önerilen)").assertExists()
         compose.onNodeWithText("1080p", substring = true).assertDoesNotExist()
         compose.onNodeWithText("480p", substring = true).performClick()
 
@@ -286,9 +286,9 @@ class TouchScreensTest {
         policy = QualityPolicy.touch(maxHeight = 1080, autoMaxHeight = 1080)
         showPlayer(PlaybackState.Playing(CHANNEL))
         controls("Kalite").performClick()
-        compose.onNodeWithText("Otomatik (Maks. 1080p)").assertExists()
-        compose.onNodeWithText("1440p").assertDoesNotExist()
-        compose.onNodeWithText("1080p").performClick()
+        compose.onNodeWithText("Otomatik (önerilen)").assertExists()
+        compose.onNodeWithText("En net (1440p)").assertDoesNotExist()
+        compose.onNodeWithText("Çok net (1080p)").performClick()
         assertEquals(listOf("quality P1080"), events)
     }
 

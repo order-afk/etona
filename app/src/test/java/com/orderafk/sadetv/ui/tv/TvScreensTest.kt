@@ -433,7 +433,7 @@ class TvScreensTest {
         press(Key.DirectionDown)
         focused("Kalite")
         press(Key.DirectionCenter)
-        focused("Otomatik (Maks. 1080p)")
+        focused("Otomatik (önerilen)")
         for (hidden in listOf("2160p", "4K", "360p")) {
             compose.onNodeWithText(hidden, substring = true).assertDoesNotExist()
         }
@@ -441,7 +441,7 @@ class TvScreensTest {
         press(Key.DirectionDown)
         press(Key.DirectionCenter)
         focused("Kalite")
-        compose.onNodeWithText("720p").assertIsDisplayed()
+        compose.onNodeWithText("Net (720p)").assertIsDisplayed()
 
         press(Key.DirectionDown)
         focused("Görüntü")
@@ -673,7 +673,7 @@ class TvScreensTest {
 
         tapVideo(0.9f)
         compose.onNodeWithText("Kalite").performClick()
-        compose.onNodeWithText("480p").performClick()
+        compose.onNodeWithText("Az internet (480p)").performClick()
         compose.onNodeWithText("Görüntü").performClick()
         compose.onNodeWithText("Doldur").assertIsDisplayed()
         compose.onNodeWithText("Favorilere ekle").performClick()
