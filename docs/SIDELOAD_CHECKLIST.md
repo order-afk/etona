@@ -94,9 +94,12 @@ adb -s DEVICE uninstall com.orderafk.sadetv
 - [ ] Installs and starts with no message about Google services.
 - [ ] Shows the tablet screen, not the TV screen. All category buttons can be reached.
 - [ ] A channel starts, picture and sound stay in sync for 10 minutes.
-- [ ] One tap on the picture shows the controls. Previous, next, the channel panel on the right, quality
-      (nothing above 720p) and favorite all work.
-- [ ] "Görüntü" switches between Sığdır, Doldur and Esnet, and is remembered after closing the app.
+- [ ] One tap on the picture shows the controls. Previous, next, the channel panel on the right, and the star
+      and the gear at the top right all work.
+- [ ] The star is filled for a favorite. A tap shows "Favorilere eklendi" or "Favorilerden çıkarıldı".
+- [ ] The gear opens "Görüntü ve kalite": Sığdır, Doldur and Esnet, and no quality above "Net (720p)". The panel
+      stays open after a choice, and the shape is remembered after closing the app.
+- [ ] Change the shape in the gear panel while a channel plays: no black picture, no restart.
 - [ ] "Duraklat", wait 2 minutes, "Oynat": the live picture returns, not the old one.
 - [ ] "Ses açık" silences only the app. The next channel is silent too, and "Ses kapalı" stays in the corner
       once the buttons hide.
@@ -114,10 +117,10 @@ adb -s DEVICE uninstall com.orderafk.sadetv
 
 The T8 stays at 720p on purpose. A Full HD phone or a tablet with 3 GB RAM or more gets a higher limit:
 
-- [ ] Kalite shows "Otomatik (Maks. 1080p)" and "1080p" (up to 1440p on sharp tablets with 4 GB or more),
-      and never 4K.
-- [ ] TRT 1 on "1080p" for one hour: sharp, no stutter, the device does not get hot.
-- [ ] On mobile data, "Otomatik" uses less data than on Wi-Fi: it stays at 720p there.
+- [ ] The gear panel shows "Otomatik (önerilen)" and "Çok net (1080p)" (up to "En net (1440p)" on sharp tablets
+      with 4 GB or more), and never 4K.
+- [ ] TRT 1 on "Çok net (1080p)" for one hour: sharp, no stutter, the device does not get hot.
+- [ ] On mobile data, "Otomatik (önerilen)" uses less data than on Wi-Fi: it stays at 720p there.
 - [ ] Rotate, and Home and back, while 1080p plays: the picture continues.
 
 ## 5. Next Start Pro 4K 2nd Gen (Android 12, G10 remote)

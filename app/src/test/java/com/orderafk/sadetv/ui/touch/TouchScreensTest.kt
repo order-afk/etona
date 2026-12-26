@@ -4,10 +4,12 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -36,6 +38,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.data.channels.Channel
 import com.orderafk.sadetv.data.settings.AspectMode
@@ -264,16 +267,33 @@ class TouchScreensTest {
         assertTrue("Below the texts", notice.top >= lastLine.bottom)
     }
 
+    private val bottomButtons = listOf("Önceki", "Duraklat", "Sonraki", "Sesi kapat", "Kanal Listesi")
+
+    private fun rowSizes() = bottomButtons
+        .map { controls(it).assertIsDisplayed().assertHeightIsAtLeast(56.dp).getUnclippedBoundsInRoot().top }
+        .groupBy { it }.values.map { it.size }
+
     @Test
     @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
-    fun player_phone_showsAllControlsInTwoRows() {
+    fun player_phoneUpright_showsThreeAndTwoButtons() {
         showPlayer(PlaybackState.Playing(CHANNEL))
-        val rows = listOf(
-            "Önceki", "Duraklat", "Sesi kapat", "Sonraki",
-            "Kanal Listesi",
-        )
-            .map { controls(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
-        assertEquals(listOf(4, 1), rows.groupBy { it }.values.map { it.size })
+        assertEquals(listOf(3, 2), rowSizes())
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun player_smallPhoneSideways_showsOneRowWithFullLabels() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        assertEquals(listOf(5), rowSizes())
+        compose.onNodeWithText("Kanal Listesi").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun player_largeSystemFont_keepsEveryButton() {
+        fontScale = 1.5f
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        assertEquals(listOf(3, 2), rowSizes())
     }
 
     @Test
@@ -473,6 +493,9 @@ class TouchScreensTest {
     private var aspect by mutableStateOf(AspectMode.FIT)
     private var policy = QualityPolicy.TOUCH_BASIC
 
+    /** The font size of the system. */
+    private var fontScale = 1f
+
     private fun searchField() = compose.onNode(hasSetTextAction())
 
     private fun show(content: @Composable () -> Unit) =
@@ -516,7 +539,8 @@ class TouchScreensTest {
             val state = PlayerUiState(
                 playback, current, channels, aspectMode = aspect, policy = policy, isMuted = muted,
             )
-            PlayerScreen(state, actions) { }
+            val density = Density(LocalDensity.current.density, fontScale)
+            CompositionLocalProvider(LocalDensity provides density) { PlayerScreen(state, actions) { } }
         }
     }
 

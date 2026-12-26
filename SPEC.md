@@ -42,7 +42,7 @@
 - Launches directly to channel grid (`Favoriler` or category tabs: `Ulusal`, `Haber`, `Spor`, `Belgesel & Yaşam`, `Çocuk`, optional `Harici`).
 - Responsive grid: 2 columns (phone), 3 portrait / 4 landscape (tablet).
 - Cards: min `56dp` touch target, clear logo, `18sp` bold channel name, 1-line `Şu an: <title>` EPG text.
-- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Kanal Listesi`, `Sonraki`, star, gear, `Geri`). One row from 760dp, otherwise two.
+- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Kanal Listesi`, `Sonraki`, star, gear, `Geri`). One row from 500dp, otherwise three and two.
 - Star and gear are at the top right. The star is filled for a favorite, and a tap names the new state for 2s. The gear opens the panel `Görüntü ve kalite` with picture shape and quality (§3.2, §4.3), which stays open after a choice. Below 500dp the channel texts have a line of their own.
 - Channel search: icon in the home top bar toggles a large search field with a one-tap clear button. Filters all channels live (§4.3); clearing or closing it restores the category tab.
 

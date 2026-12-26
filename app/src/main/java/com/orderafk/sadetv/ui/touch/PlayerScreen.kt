@@ -75,14 +75,11 @@ import kotlinx.coroutines.delay
 
 private val OverlayColor = Color(0xD9000000)
 
-/** Where the channel texts fit between the buttons of the top bar. */
-private val TopBarOneLineMinWidth = 500.dp
-
-/** Where all buttons at the bottom fit side by side. */
-private val WideLayoutMinWidth = 760.dp
+/** Where the five buttons fit side by side, and the channel texts between those of the top bar. */
+private val WideLayoutMinWidth = 500.dp
 
 /** Where they also have room for "Kanal Listesi". */
-private val FullLabelsMinWidth = 1000.dp
+private val FullLabelsMinWidth = 640.dp
 
 /** How long the answer to a tap on the star stays on screen. */
 private const val NOTICE_MS = 2_000L
@@ -194,7 +191,7 @@ private fun TopOverlay(
     onOpenPicture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val oneLine = windowWidth() >= TopBarOneLineMinWidth
+    val oneLine = windowWidth() >= WideLayoutMinWidth
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -288,12 +285,14 @@ private fun BoxScope.BottomOverlay(
     val next = @Composable { row: RowScope ->
         row.ControlButton(R.drawable.ic_next, stringResource(R.string.next_channel), onNext)
     }
-    val pauseAndMute = @Composable { row: RowScope ->
+    val pause = @Composable { row: RowScope ->
         row.ControlButton(
             icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
             label = stringResource(if (isPlaying) R.string.pause else R.string.play),
             onClick = onTogglePause,
         )
+    }
+    val mute = @Composable { row: RowScope ->
         row.ControlButton(
             icon = if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on,
             label = stringResource(if (isMuted) R.string.sound_off_short else R.string.sound_on),
@@ -325,18 +324,22 @@ private fun BoxScope.BottomOverlay(
         if (width >= WideLayoutMinWidth) {
             Row(horizontalArrangement = spacing) {
                 previous(this)
-                pauseAndMute(this)
+                pause(this)
+                mute(this)
                 channelList(this)
                 next(this)
             }
         } else {
-            // All buttons side by side would be too small on a phone.
+            // Five buttons side by side would be too small on a phone held upright.
             Row(horizontalArrangement = spacing) {
                 previous(this)
-                pauseAndMute(this)
+                pause(this)
                 next(this)
             }
-            Row(horizontalArrangement = spacing) { channelList(this) }
+            Row(horizontalArrangement = spacing) {
+                mute(this)
+                channelList(this)
+            }
         }
     }
 }
