@@ -59,6 +59,7 @@ import com.orderafk.sadetv.ui.onEmptyActivity
 import com.orderafk.sadetv.ui.theme.SadeTvTheme
 import com.orderafk.sadetv.ui.useRemote
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,7 +115,8 @@ class TouchScreensTest {
     @Test
     fun home_withoutFavorites_explainsHowToAddOne() {
         showHome(HomeUiState(false, CATEGORIES, "favoriler", emptyList()))
-        compose.onNodeWithText("Henüz favori kanalınız yok.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Henüz favori kanalınız yok.\nBir kanalı açıp yıldız düğmesine basın.")
+            .assertIsDisplayed()
     }
 
     @Test
@@ -176,22 +178,90 @@ class TouchScreensTest {
     // -------------------------------------------------------------- Player
 
     @Test
-    fun player_aspectButtonCyclesAndBrieflyNamesTheMode() {
+    fun player_picturePanelSetsShapeAndQualityAndStaysOpen() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        controls("Görüntü ve kalite").assertHeightIsAtLeast(56.dp).performClick()
+        compose.onNodeWithText("Sığdır").assertIsSelected()
+        for (shape in listOf("Doldur", "Esnet", "Sığdır")) {
+            compose.onNodeWithText(shape).assertHeightIsAtLeast(56.dp).performClick()
+            compose.onNodeWithText(shape).assertIsSelected()
+        }
+        compose.onNodeWithText("Az internet (480p)").performClick()
+        compose.onNodeWithText("Kapat").assertIsDisplayed()
+        assertEquals(listOf("aspect ZOOM", "aspect FILL", "aspect FIT", "quality P480"), events)
+        pressBack()
+        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertFalse("exit" in events)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun player_picturePanelScrollsOnALowScreen() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        controls("Görüntü ve kalite").performClick()
+        compose.onNodeWithText("En az internet (360p)").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(listOf("quality P360"), events)
+    }
+
+    @Test
+    fun player_starShowsAndNamesTheNewState() {
         compose.mainClock.autoAdvance = false
         showPlayer(PlaybackState.Playing(CHANNEL))
         nextFrame()
-        compose.onNodeWithText("Görüntü: Sığdır").assertDoesNotExist()
-        for (mode in listOf("Doldur", "Esnet", "Sığdır")) {
-            compose.onNodeWithText("Görüntü").assertHeightIsAtLeast(56.dp).performClick()
-            nextFrame()
-            nextFrame()
-            compose.onNodeWithText("Görüntü: $mode").assertIsDisplayed()
-        }
+        controls("Favorilerden çıkar").assertHeightIsAtLeast(56.dp).performClick()
+        nextFrame()
+        nextFrame()
+        compose.onNodeWithText("Favorilerden çıkarıldı").assertIsDisplayed()
+        controls("Favorilere ekle").performClick() // Quickly again: the notice names the final state.
+        nextFrame()
+        nextFrame()
+        compose.onNodeWithText("Favorilere eklendi").assertIsDisplayed()
+        compose.onNodeWithText("Favorilerden çıkarıldı").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(2_500)
         nextFrame()
-        compose.onNodeWithText("Görüntü: Sığdır").assertDoesNotExist()
-        controls("Görüntü: Sığdır").assertIsDisplayed() // What a screen reader says for the button.
-        assertEquals(listOf("aspect ZOOM", "aspect FILL", "aspect FIT"), events)
+        compose.onNodeWithText("Favorilere eklendi").assertDoesNotExist()
+    }
+
+    @Test
+    fun player_starNoticeDoesNotFollowToTheNextChannel() {
+        compose.mainClock.autoAdvance = false
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        nextFrame()
+        controls("Favorilerden çıkar").performClick()
+        nextFrame()
+        nextFrame()
+        current = channels[2].copy(isFavorite = true)
+        nextFrame()
+        nextFrame()
+        compose.onNodeWithText("Favorilere eklendi").assertDoesNotExist()
+        compose.onNodeWithText("Favorilerden çıkarıldı").assertDoesNotExist()
+    }
+
+    @Test
+    fun player_withoutAChannelHasTheGearButNoStar() {
+        current = null
+        showPlayer(PlaybackState.Idle)
+        controls("Favorilere ekle").assertDoesNotExist()
+        controls("Favorilerden çıkar").assertDoesNotExist()
+        controls("Görüntü ve kalite").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun player_phoneUpright_givesTheChannelTextsAndTheNoticeTheirOwnLines() {
+        compose.mainClock.autoAdvance = false
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        nextFrame()
+        val buttons = compose.onNodeWithText("Geri").getUnclippedBoundsInRoot()
+        val name = compose.onNodeWithText("Kanal 0").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Below the buttons", name.top >= buttons.bottom)
+
+        controls("Favorilerden çıkar").performClick()
+        nextFrame()
+        nextFrame()
+        val lastLine = compose.onNodeWithText("Sonra: Sonraki 0").getUnclippedBoundsInRoot()
+        val notice = compose.onNodeWithText("Favorilerden çıkarıldı").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Below the texts", notice.top >= lastLine.bottom)
     }
 
     @Test
@@ -200,10 +270,10 @@ class TouchScreensTest {
         showPlayer(PlaybackState.Playing(CHANNEL))
         val rows = listOf(
             "Önceki", "Duraklat", "Sesi kapat", "Sonraki",
-            "Görüntü: Sığdır", "Kanal Listesi", "Kalite", "Favorilerden çıkar",
+            "Kanal Listesi",
         )
             .map { controls(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
-        assertEquals(listOf(4, 4), rows.groupBy { it }.values.map { it.size })
+        assertEquals(listOf(4, 1), rows.groupBy { it }.values.map { it.size })
     }
 
     @Test
@@ -272,10 +342,11 @@ class TouchScreensTest {
         compose.onNodeWithText("Kanal 3").performClick()
         compose.onNodeWithText("Kapat").assertDoesNotExist()
 
-        controls("Kalite").performClick()
+        controls("Görüntü ve kalite").performClick()
         compose.onNodeWithText("Otomatik (önerilen)").assertExists()
         compose.onNodeWithText("1080p", substring = true).assertDoesNotExist()
         compose.onNodeWithText("480p", substring = true).performClick()
+        compose.onNodeWithText("Kapat").performClick()
 
         compose.onNodeWithText("Geri").assertHeightIsAtLeast(56.dp).performClick()
         assertEquals(listOf("previous", "favorite c0", "zap c3", "quality P480", "exit"), events)
@@ -285,7 +356,7 @@ class TouchScreensTest {
     fun player_offersWhatTheDeviceCanShow() {
         policy = QualityPolicy.touch(maxHeight = 1080, autoMaxHeight = 1080)
         showPlayer(PlaybackState.Playing(CHANNEL))
-        controls("Kalite").performClick()
+        controls("Görüntü ve kalite").performClick()
         compose.onNodeWithText("Otomatik (önerilen)").assertExists()
         compose.onNodeWithText("En net (1440p)").assertDoesNotExist()
         compose.onNodeWithText("Çok net (1080p)").performClick()
@@ -397,6 +468,7 @@ class TouchScreensTest {
 
     private var playback by mutableStateOf<PlaybackState>(PlaybackState.Idle)
 
+    private var current by mutableStateOf<ChannelUi?>(channels[0])
     private var muted by mutableStateOf(false)
     private var aspect by mutableStateOf(AspectMode.FIT)
     private var policy = QualityPolicy.TOUCH_BASIC
@@ -433,13 +505,16 @@ class TouchScreensTest {
                 events += "mute"
                 muted = !muted
             }
-            override fun onToggleFavorite(channelId: String) { events += "favorite $channelId" }
+            override fun onToggleFavorite(channelId: String) {
+                events += "favorite $channelId"
+                current = current?.let { it.copy(isFavorite = !it.isFavorite) }
+            }
             override fun onPlaybackAction(action: PlaybackAction) { events += action.name }
             override fun onExit() { events += "exit" }
         }
         show {
             val state = PlayerUiState(
-                playback, channels[0], channels, aspectMode = aspect, policy = policy, isMuted = muted,
+                playback, current, channels, aspectMode = aspect, policy = policy, isMuted = muted,
             )
             PlayerScreen(state, actions) { }
         }

@@ -28,10 +28,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -54,9 +57,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.R
-import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.player.PlaybackAction
 import com.orderafk.sadetv.player.PlaybackState
 import com.orderafk.sadetv.ui.AutoHideEffect
@@ -67,22 +70,24 @@ import com.orderafk.sadetv.ui.FullscreenEffect
 import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
-import com.orderafk.sadetv.ui.label
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 import kotlinx.coroutines.delay
 
 private val OverlayColor = Color(0xD9000000)
 
-/** Where all eight buttons fit side by side. */
+/** Where the channel texts fit between the buttons of the top bar. */
+private val TopBarOneLineMinWidth = 500.dp
+
+/** Where all buttons at the bottom fit side by side. */
 private val WideLayoutMinWidth = 760.dp
 
 /** Where they also have room for "Kanal Listesi". */
 private val FullLabelsMinWidth = 1000.dp
 
-/** How long the name of the new picture shape stays on screen. */
-private const val ASPECT_NOTICE_MS = 2_000L
+/** How long the answer to a tap on the star stays on screen. */
+private const val NOTICE_MS = 2_000L
 
-private enum class Panel { CHANNELS, QUALITY }
+private enum class Panel { CHANNELS, PICTURE }
 
 /** @param video the video surface, drawn below everything else. */
 @Composable
@@ -90,8 +95,10 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var interactions by remember { mutableIntStateOf(0) }
-    var aspectTapped by remember { mutableStateOf(false) }
-    var aspectNotice by remember { mutableStateOf<AspectMode?>(null) }
+    // Both belong to the channel: the next one starts without a tap and without a notice.
+    var starTapped by remember(state.channel?.id) { mutableStateOf(false) }
+    var notice by remember(state.channel?.id) { mutableStateOf<Int?>(null) }
+    var topBarHeight by remember { mutableIntStateOf(0) }
 
     val playback = state.playback
     // Nothing to watch: keep "Geri" and the channel list in reach.
@@ -99,12 +106,12 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
 
     FullscreenEffect(keepScreenOn = !pinned && playback != PlaybackState.Idle)
     AutoHideEffect(controlsVisible && !pinned && panel == null, interactions) { controlsVisible = false }
-    LaunchedEffect(state.aspectMode) {
-        // Not for the stored mode, which arrives without anyone asking for it.
-        if (aspectTapped) {
-            aspectNotice = state.aspectMode
-            delay(ASPECT_NOTICE_MS)
-            aspectNotice = null
+    LaunchedEffect(state.channel?.id, state.channel?.isFavorite) {
+        // Not for the stored state, which arrives without anyone asking for it.
+        if (starTapped) {
+            notice = if (state.channel?.isFavorite == true) R.string.favorite_added else R.string.favorite_removed
+            delay(NOTICE_MS)
+            notice = null
         }
     }
     BackHandler { if (panel != null) panel = null else actions.onExit() }
@@ -121,10 +128,18 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
         )
 
         if (controlsVisible || pinned) {
-            TopOverlay(state.channel, onBack = actions::onExit)
+            TopOverlay(
+                channel = state.channel,
+                onBack = actions::onExit,
+                onToggleFavorite = { id ->
+                    interactions++
+                    starTapped = true
+                    actions.onToggleFavorite(id)
+                },
+                onOpenPicture = { interactions++; panel = Panel.PICTURE },
+                modifier = Modifier.align(Alignment.TopStart).onSizeChanged { topBarHeight = it.height },
+            )
             BottomOverlay(
-                isFavorite = state.channel?.isFavorite == true,
-                aspectMode = state.aspectMode,
                 isPlaying = playback.isActive,
                 isMuted = state.isMuted,
                 onTogglePause = { interactions++; actions.onTogglePause() },
@@ -132,16 +147,6 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                 onPrevious = { interactions++; actions.onPrevious() },
                 onNext = { interactions++; actions.onNext() },
                 onOpenChannels = { interactions++; panel = Panel.CHANNELS },
-                onOpenQuality = { interactions++; panel = Panel.QUALITY },
-                onCycleAspect = {
-                    interactions++
-                    aspectTapped = true
-                    actions.onSelectAspectMode(state.aspectMode.next())
-                },
-                onToggleFavorite = {
-                    interactions++
-                    state.channel?.let { actions.onToggleFavorite(it.id) }
-                },
             )
         } else if (state.isMuted) {
             MutedBadge(
@@ -151,7 +156,9 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
         }
 
         StatusMessage(playback, actions::onPlaybackAction)
-        aspectNotice?.let { AspectNotice(it) }
+        notice?.let {
+            Notice(stringResource(it), below = with(LocalDensity.current) { topBarHeight.toDp() })
+        }
 
         when (panel) {
             Panel.CHANNELS -> SidePanel(stringResource(R.string.channel_list), onClose = { panel = null }) {
@@ -160,17 +167,14 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     actions.onZap(id)
                 }
             }
-            Panel.QUALITY -> SidePanel(stringResource(R.string.quality), onClose = { panel = null }) {
-                Column {
-                    for (option in state.policy.options) {
-                        PanelRow(selected = option == state.quality, onClick = {
-                            panel = null
-                            actions.onSelectQuality(option)
-                        }) {
-                            Text(stringResource(option.label), style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
+            Panel.PICTURE -> SidePanel(stringResource(R.string.picture_panel), onClose = { panel = null }) {
+                PicturePanel(
+                    aspectMode = state.aspectMode,
+                    quality = state.quality,
+                    options = state.policy.options,
+                    onAspectMode = actions::onSelectAspectMode,
+                    onQuality = actions::onSelectQuality,
+                )
             }
             null -> Unit
         }
@@ -180,42 +184,84 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
 // ---------------------------------------------------------------- Controls
 
 @Composable
-private fun BoxScope.TopOverlay(channel: ChannelUi?, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .align(Alignment.TopStart)
+private fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+@Composable
+private fun TopOverlay(
+    channel: ChannelUi?,
+    onBack: () -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onOpenPicture: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val oneLine = windowWidth() >= TopBarOneLineMinWidth
+    Column(
+        modifier = modifier
             .fillMaxWidth()
             .background(OverlayColor)
             .safeDrawingPadding()
             .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            onClick = onBack,
-            shape = CardShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = Color.White,
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.heightIn(min = SadeTvDimens.MinTouchTarget).padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = onBack,
+                shape = CardShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = Color.White,
             ) {
-                Icon(painterResource(R.drawable.ic_back), contentDescription = null, Modifier.size(28.dp))
-                Text(stringResource(R.string.back), style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.heightIn(min = SadeTvDimens.MinTouchTarget).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_back), contentDescription = null, Modifier.size(28.dp))
+                    Text(stringResource(R.string.back), style = MaterialTheme.typography.titleMedium)
+                }
             }
+            // Keeps the icons at the edge, with or without the texts.
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                if (oneLine && channel != null) ChannelTexts(channel)
+            }
+            if (channel != null) {
+                OverlayIconButton(
+                    icon = if (channel.isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline,
+                    description = stringResource(
+                        if (channel.isFavorite) R.string.remove_favorite else R.string.add_favorite,
+                    ),
+                    onClick = { onToggleFavorite(channel.id) },
+                    tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary else Color.White,
+                )
+            }
+            OverlayIconButton(R.drawable.ic_settings, stringResource(R.string.picture_panel), onOpenPicture)
         }
-        if (channel != null) {
-            Column(Modifier.weight(1f)) {
-                OverlayLine(channel.name, MaterialTheme.typography.titleLarge)
-                channel.now?.let {
-                    OverlayLine(stringResource(R.string.now_playing, it), MaterialTheme.typography.bodyMedium)
-                }
-                channel.next?.let {
-                    OverlayLine(stringResource(R.string.next_playing, it), MaterialTheme.typography.bodySmall)
-                }
-            }
+        if (!oneLine && channel != null) ChannelTexts(channel)
+    }
+}
+
+/** The icon buttons of the home screen take the color of the text around them, which is not white here. */
+@Composable
+private fun OverlayIconButton(
+    @DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    tint: Color = Color.White,
+) {
+    CompositionLocalProvider(LocalContentColor provides tint) { LargeIconButton(icon, description, onClick) }
+}
+
+@Composable
+private fun ChannelTexts(channel: ChannelUi) {
+    Column {
+        OverlayLine(channel.name, MaterialTheme.typography.titleLarge)
+        channel.now?.let {
+            OverlayLine(stringResource(R.string.now_playing, it), MaterialTheme.typography.bodyMedium)
+        }
+        channel.next?.let {
+            OverlayLine(stringResource(R.string.next_playing, it), MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -227,8 +273,6 @@ private fun OverlayLine(text: String, style: androidx.compose.ui.text.TextStyle)
 
 @Composable
 private fun BoxScope.BottomOverlay(
-    isFavorite: Boolean,
-    aspectMode: AspectMode,
     isPlaying: Boolean,
     isMuted: Boolean,
     onTogglePause: () -> Unit,
@@ -236,11 +280,8 @@ private fun BoxScope.BottomOverlay(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpenChannels: () -> Unit,
-    onOpenQuality: () -> Unit,
-    onCycleAspect: () -> Unit,
-    onToggleFavorite: () -> Unit,
 ) {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val width = windowWidth()
     val previous = @Composable { row: RowScope ->
         row.ControlButton(R.drawable.ic_previous, stringResource(R.string.previous_channel), onPrevious)
     }
@@ -261,15 +302,7 @@ private fun BoxScope.BottomOverlay(
             tint = if (isMuted) MaterialTheme.colorScheme.primary else Color.White,
         )
     }
-    val aspect = @Composable { row: RowScope ->
-        row.ControlButton(
-            icon = R.drawable.ic_aspect,
-            label = stringResource(R.string.aspect),
-            onClick = onCycleAspect,
-            description = stringResource(R.string.aspect_current, stringResource(aspectMode.label)),
-        )
-    }
-    val others = @Composable { row: RowScope ->
+    val channelList = @Composable { row: RowScope ->
         row.ControlButton(
             icon = R.drawable.ic_list,
             label = stringResource(
@@ -277,14 +310,6 @@ private fun BoxScope.BottomOverlay(
             ),
             onClick = onOpenChannels,
             description = stringResource(R.string.channel_list),
-        )
-        row.ControlButton(R.drawable.ic_quality, stringResource(R.string.quality), onOpenQuality)
-        row.ControlButton(
-            icon = if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline,
-            label = stringResource(R.string.favorite),
-            onClick = onToggleFavorite,
-            description = stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite),
-            tint = if (isFavorite) MaterialTheme.colorScheme.primary else Color.White,
         )
     }
     Column(
@@ -301,21 +326,17 @@ private fun BoxScope.BottomOverlay(
             Row(horizontalArrangement = spacing) {
                 previous(this)
                 pauseAndMute(this)
-                aspect(this)
-                others(this)
+                channelList(this)
                 next(this)
             }
         } else {
-            // Eight buttons side by side would be too small on a phone.
+            // All buttons side by side would be too small on a phone.
             Row(horizontalArrangement = spacing) {
                 previous(this)
                 pauseAndMute(this)
                 next(this)
             }
-            Row(horizontalArrangement = spacing) {
-                aspect(this)
-                others(this)
-            }
+            Row(horizontalArrangement = spacing) { channelList(this) }
         }
     }
 }
@@ -400,14 +421,13 @@ private fun BoxScope.StatusMessage(playback: PlaybackState, onAction: (PlaybackA
     }
 }
 
-/** Names the new picture shape for a moment, because a matching picture looks the same in all of them. */
+/** Says for a moment what a tap has done. [below] is the height of the bar with the channel name. */
 @Composable
-private fun BoxScope.AspectNotice(mode: AspectMode) {
+private fun BoxScope.Notice(text: String, below: Dp) {
     Surface(
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .safeDrawingPadding()
-            .padding(top = 104.dp) // Below the bar with the channel name.
+            .padding(start = 12.dp, top = below + 12.dp, end = 12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = CardShape,
         color = MaterialTheme.colorScheme.surface,
@@ -415,7 +435,7 @@ private fun BoxScope.AspectNotice(mode: AspectMode) {
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
     ) {
         Text(
-            text = stringResource(R.string.aspect_current, stringResource(mode.label)),
+            text = text,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
             style = MaterialTheme.typography.titleLarge,
         )
@@ -496,7 +516,7 @@ private fun ChannelList(channels: List<ChannelUi>, currentId: String?, onSelect:
 }
 
 @Composable
-private fun PanelRow(selected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+internal fun PanelRow(selected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier

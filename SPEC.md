@@ -42,7 +42,8 @@
 - Launches directly to channel grid (`Favoriler` or category tabs: `Ulusal`, `Haber`, `Spor`, `Belgesel & Yaşam`, `Çocuk`, optional `Harici`).
 - Responsive grid: 2 columns (phone), 3 portrait / 4 landscape (tablet).
 - Cards: min `56dp` touch target, clear logo, `18sp` bold channel name, 1-line `Şu an: <title>` EPG text.
-- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Sonraki`, `Görüntü`, `Kanal Listesi`, `Kalite`, `Favori`, `Geri`). One row from 760dp, otherwise two rows of four.
+- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Kanal Listesi`, `Sonraki`, star, gear, `Geri`). One row from 760dp, otherwise two.
+- Star and gear are at the top right. The star is filled for a favorite, and a tap names the new state for 2s. The gear opens the panel `Görüntü ve kalite` with picture shape and quality (§3.2, §4.3), which stays open after a choice. Below 500dp the channel texts have a line of their own.
 - Channel search: icon in the home top bar toggles a large search field with a one-tap clear button. Filters all channels live (§4.3); clearing or closing it restores the category tab.
 
 ### 4.2 TV UI (`ui/tv` — Next Start Pro / G10 Remote)
@@ -59,7 +60,7 @@
 
 ### 4.3 Shared
 - **Search matching:** Ignores case, Turkish accents (`ı/İ`, `ç`, `ğ`, `ö`, `ş`, `ü`), spaces and punctuation, across all categories. Names that start with the query come first, then other names, then channels found only by one of their optional `aliases` in `channels.json`.
-- **Görüntü (picture shape):** One press cycles `Sığdır` (fit, default) → `Doldur` (zoom) → `Esnet` (fill). One stored choice for both UIs.
+- **Görüntü (picture shape):** `Sığdır` (fit, default), `Doldur` (zoom) or `Esnet` (fill). On TV one press cycles through them in this order; touch picks one in the panel `Görüntü ve kalite`. One stored choice for both UIs.
 - **Pause:** Stops the player completely (no buffer, traffic, fallback or recovery timers) until the user resumes, also across a visit to another app. Resuming loads the channel anew at the live edge.
 - **Mute:** ExoPlayer volume only, never the device volume. Kept across channels until the process ends, not stored. A small `Ses kapalı` badge shows it while no controls are on screen.
 
