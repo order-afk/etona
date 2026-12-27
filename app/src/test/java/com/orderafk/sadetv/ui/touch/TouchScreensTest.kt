@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui.touch
 
+import android.content.pm.ActivityInfo
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -40,6 +41,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.orderafk.sadetv.data.channels.Channel
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
@@ -69,6 +72,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Renders the stateless screens with fixed state and records what they ask for. */
@@ -425,6 +429,119 @@ class TouchScreensTest {
         assertTrue(keepsScreenOn())
     }
 
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_buttonStandsInTheCornerOfThePicture() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val pictureHeight = screen.width * 9f / 16f
+        val button = compose.onNodeWithText("Tam ekran").assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+            .getUnclippedBoundsInRoot()
+        assertTrue("On the picture", button.top > (screen.height - pictureHeight) / 2)
+        assertTrue("On the picture", button.bottom < (screen.height + pictureHeight) / 2)
+        assertEquals(12f, (screen.right - button.right).value, 1f)
+        tapVideo()
+        compose.onNodeWithText("Tam ekran").assertDoesNotExist() // With the other controls.
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun fullscreen_buttonStaysAboveTheBottomBar() {
+        fontScale = 1.5f
+        aspect = AspectMode.ZOOM // The picture reaches the bottom of the window.
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        val button = compose.onNodeWithText("Tam ekran").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(button.bottom <= controls("Önceki").getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_turnsThePictureAndBackAgain() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, orientation())
+        val waysBack = listOf(
+            { compose.onNodeWithText("Küçült").performClick(); Unit },
+            { compose.onNodeWithText("Geri").performClick(); Unit },
+            { pressBack() },
+        )
+        for (back in waysBack) {
+            enlarge()
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientation())
+            back()
+            assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, orientation())
+            assertFalse("Still in the player", "exit" in events)
+        }
+        pressBack()
+        assertEquals(listOf("exit"), events)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_backClosesThePanelFirst() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        enlarge()
+        controls("Görüntü ve kalite").performClick()
+        pressBack()
+        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientation())
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_staysAcrossChannelsAndEndsWithThePlayer() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        enlarge()
+        current = channels[2]
+        playback = PlaybackState.Paused(CHANNEL)
+        compose.waitForIdle()
+        playback = PlaybackState.Playing(CHANNEL)
+        compose.waitForIdle()
+        compose.onNodeWithText("Küçült").assertIsDisplayed()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientation())
+        playerShown = false
+        compose.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, orientation())
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_isOfferedOnlyWithAPictureOnAir() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        val without = listOf(
+            PlaybackState.Idle,
+            PlaybackState.Connecting(CHANNEL),
+            PlaybackState.Retrying(CHANNEL),
+            PlaybackState.Paused(CHANNEL),
+            PlaybackState.Failed(CHANNEL, FailureReason.OFFLINE, listOf(PlaybackAction.RETRY)),
+        )
+        for (state in without) {
+            playback = state
+            compose.waitForIdle()
+            compose.onNodeWithText("Tam ekran").assertDoesNotExist()
+        }
+        playback = PlaybackState.Rebuffering(CHANNEL)
+        compose.waitForIdle()
+        compose.onNodeWithText("Tam ekran").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun fullscreen_isNotOfferedSideways() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        controls("Önceki").assertIsDisplayed()
+        compose.onNodeWithText("Tam ekran").assertDoesNotExist()
+        compose.onNodeWithText("Küçült").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-port-xxhdpi")
+    fun fullscreen_isNotOfferedInSplitScreen() {
+        shadowOf(compose.activity).setInMultiWindowMode(true)
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        controls("Önceki").assertIsDisplayed()
+        compose.onNodeWithText("Tam ekran").assertDoesNotExist()
+    }
+
     // ------------------------------------------------------------ Settings
 
     @Test
@@ -491,6 +608,7 @@ class TouchScreensTest {
 
     private var current by mutableStateOf<ChannelUi?>(channels[0])
     private var muted by mutableStateOf(false)
+    private var playerShown by mutableStateOf(true)
     private var aspect by mutableStateOf(AspectMode.FIT)
     private var policy = QualityPolicy.TOUCH_BASIC
 
@@ -541,8 +659,19 @@ class TouchScreensTest {
                 playback, current, channels, aspectMode = aspect, policy = policy, isMuted = muted,
             )
             val density = Density(LocalDensity.current.density, fontScale)
-            CompositionLocalProvider(LocalDensity provides density) { PlayerScreen(state, actions) { } }
+            CompositionLocalProvider(LocalDensity provides density) {
+                if (playerShown) PlayerScreen(state, actions) { }
+            }
         }
+    }
+
+    private fun orientation(): Int {
+        compose.waitForIdle() // A click does not wait for the effect that asks for the orientation.
+        return compose.activity.requestedOrientation
+    }
+
+    private fun enlarge() {
+        compose.onNodeWithText("Tam ekran").performClick()
     }
 
     private fun showSettings(state: SettingsUiState) = show {

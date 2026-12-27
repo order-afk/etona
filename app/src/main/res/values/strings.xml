@@ -50,6 +50,8 @@
     <string name="sound_off_short">Sessiz</string>
     <string name="mute">Sesi kapat</string>
     <string name="unmute">Sesi aç</string>
+    <string name="fullscreen">Tam ekran</string>
+    <string name="fullscreen_exit">Küçült</string>
     <string name="toggle_controls">Düğmeleri göster veya gizle</string>
     <string name="close">Kapat</string>
 

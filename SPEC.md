@@ -44,6 +44,18 @@
 - Cards: min `56dp` touch target, clear logo, `18sp` bold channel name, 1-line `Şu an: <title>` EPG text.
 - Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Kanal Listesi`, `Sonraki`, star, gear, `Geri`). One row from 500dp, otherwise three and two.
 - Star and gear are at the top right. The star is filled for a favorite, and a tap names the new state for 2s. The gear opens the panel `Görüntü ve kalite` with picture shape and quality (§3.2, §4.3), which stays open after a choice. Below 500dp the channel texts have a line of their own.
+- Fullscreen button: icon and text, at least 56dp high, in the lower right corner of the picture, 12dp from its edges but always above the bottom bar. It comes and goes with the other controls:
+
+  | Situation | Button |
+  |---|---|
+  | Window higher than wide, picture on air | `Tam ekran` |
+  | Enlarged with the button | `Küçült` |
+  | Phone turned by hand | None, the picture is large already |
+  | Opening, trying a backup, paused or failed | None: a message covers the picture |
+  | Split screen | None: Android ignores the request there |
+
+- Enlarged: the window is sideways, whichever way round the phone is held, also with the rotation locked, and without restarting playback. `Geri` and the system's Back first close an open panel, then turn the picture back, then leave the player. The picture stays enlarged across channels, pauses and errors; leaving the player gives the rotation back to the system. It does not turn back by itself when the phone is held upright.
+- `targetSdk` stays 35 for this: for apps that target 36, Android 16 ignores requested orientations on screens of 600dp and more, so the button would do nothing on tablets there.
 - Channel search: icon in the home top bar toggles a large search field with a one-tap clear button. Filters all channels live (§4.3); clearing or closing it restores the category tab.
 
 ### 4.2 TV UI (`ui/tv` — Next Start Pro / G10 Remote)
