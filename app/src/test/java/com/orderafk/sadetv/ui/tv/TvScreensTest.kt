@@ -407,6 +407,33 @@ class TvScreensTest {
     }
 
     @Test
+    fun schedule_afterTheListEmptiedBackClosesTheDrawer() {
+        current = "h0"
+        category = "haber"
+        showPlayer()
+        openPanel()
+        newsEmpty = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Bu bölümde kanal yok.").assertIsDisplayed()
+        press(Key.Back) // Not for a panel that nobody can see any more.
+        compose.onNodeWithText("Bu bölümde kanal yok.").assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_overlappingProgramsMarkOnlyTheFirst() {
+        programs = {
+            listOf(
+                ProgramUi("Uzayan program", START, START + 40 * MINUTE),
+                ProgramUi("Erken başlayan", START + 20 * MINUTE, START + 80 * MINUTE),
+            )
+        }
+        showPlayer()
+        openPanel()
+        inPanel("Erken başlayan").assertIsDisplayed()
+        progress().assertRangeInfoEquals(ProgressBarRangeInfo(0.75f, 0f..1f))
+    }
+
+    @Test
     fun schedule_hidesTheStatusCardUntilItCloses() {
         showPlayer()
         openPanel()

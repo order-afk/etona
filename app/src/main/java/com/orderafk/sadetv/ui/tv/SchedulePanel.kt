@@ -70,7 +70,9 @@ internal fun SchedulePanel(channel: ChannelUi, schedule: ScheduleUi?, now: Long,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (schedule?.channelId == channel.id) {
-                for (program in schedule.programs) ProgramRow(program, now)
+                // Feeds overlap at times. The channel list names the first one as well.
+                val onAir = schedule.programs.firstOrNull { it.start <= now && now < it.stop }
+                for (program in schedule.programs) ProgramRow(program, onAir = program === onAir, now)
                 if (schedule.programs.isEmpty()) {
                     Text(
                         text = stringResource(R.string.schedule_empty),
@@ -90,8 +92,7 @@ internal fun SchedulePanel(channel: ChannelUi, schedule: ScheduleUi?, now: Long,
 
 /** The one on air is filled and shows how much of it is over. */
 @Composable
-private fun ProgramRow(program: ProgramUi, now: Long) {
-    val onAir = program.start <= now && now < program.stop
+private fun ProgramRow(program: ProgramUi, onAir: Boolean, now: Long) {
     val colors = MaterialTheme.colorScheme
     CompositionLocalProvider(
         LocalContentColor provides if (onAir) colors.onPrimaryContainer else colors.onSurface,
