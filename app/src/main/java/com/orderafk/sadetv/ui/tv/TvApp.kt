@@ -60,6 +60,7 @@ private class ViewModelTvActions(
 ) : ViewModelPlayerActions(viewModel, exit), TvPlayerActions {
     /** From the drawer: its tab becomes the list that up and down step through. */
     override fun onZap(channelId: String) = viewModel.play(channelId)
+    override fun onCycleAspectMode() = viewModel.cycleAspectMode()
     override fun onPause() = viewModel.pause()
     override fun onResume() = viewModel.resume()
     override fun onSelectCategory(categoryId: String) = viewModel.selectCategory(categoryId)

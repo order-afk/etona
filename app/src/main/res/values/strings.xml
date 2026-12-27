@@ -11,7 +11,7 @@
     <string name="next_playing">Sonra: %1$s</string>
     <string name="open_channel">Kanalı aç</string>
     <string name="is_favorite">Favori kanal</string>
-    <string name="favorites_empty">Henüz favori kanalınız yok.\nBir kanalı açıp “Favori” düğmesine basın.</string>
+    <string name="favorites_empty">Henüz favori kanalınız yok.\nBir kanalı açıp yıldız düğmesine basın.</string>
     <string name="category_empty">Bu bölümde kanal yok.</string>
     <string name="use_dark_theme">Koyu görünüme geç</string>
     <string name="use_light_theme">Açık görünüme geç</string>
@@ -37,6 +37,8 @@
     <string name="favorite">Favori</string>
     <string name="add_favorite">Favorilere ekle</string>
     <string name="remove_favorite">Favorilerden çıkar</string>
+    <string name="favorite_added">Favorilere eklendi</string>
+    <string name="favorite_removed">Favorilerden çıkarıldı</string>
     <string name="channel_list_short">Kanallar</string>
     <string name="pause">Duraklat</string>
     <string name="play">Oynat</string>
@@ -101,12 +103,17 @@
 
     <!-- How the picture fills the screen -->
     <string name="aspect">Görüntü</string>
-    <string name="aspect_current">Görüntü: %1$s</string>
+    <string name="picture_panel">Görüntü ve kalite</string>
+    <string name="picture_shape">Ekrana yerleşim</string>
     <string name="aspect_fit">Sığdır</string>
     <string name="aspect_zoom">Doldur</string>
     <string name="aspect_fill">Esnet</string>
 
     <!-- Video quality -->
-    <string name="quality_auto">Otomatik (Maks. %1$dp)</string>
-    <string name="quality_height" translatable="false">%1$dp</string>
+    <string name="quality_auto">Otomatik (önerilen)</string>
+    <string name="quality_1440">En net (1440p)</string>
+    <string name="quality_1080">Çok net (1080p)</string>
+    <string name="quality_720">Net (720p)</string>
+    <string name="quality_480">Az internet (480p)</string>
+    <string name="quality_360">En az internet (360p)</string>
 </resources>

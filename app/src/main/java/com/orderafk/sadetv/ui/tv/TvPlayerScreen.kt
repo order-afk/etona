@@ -67,6 +67,9 @@ internal enum class TvOverlay { NONE, DRAWER, MENU, SETTINGS }
 internal interface TvPlayerActions : PlayerActions {
     fun onSelectCategory(categoryId: String)
 
+    /** One press, one step; the menu has no page for the picture shape. */
+    fun onCycleAspectMode()
+
     /** For remotes with separate keys. Each does nothing if it is already so. */
     fun onPause()
     fun onResume()

@@ -12,6 +12,7 @@ import com.orderafk.sadetv.data.channels.withExternalChannels
 import com.orderafk.sadetv.data.epg.EpgRepository
 import com.orderafk.sadetv.data.epg.NowAndNext
 import com.orderafk.sadetv.data.m3u.ExternalPlaylistRepository
+import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
 import com.orderafk.sadetv.data.settings.UserPreferences
@@ -340,7 +341,12 @@ class MainViewModel(
         }
     }
 
-    /** The next way to fill the screen. Unlike the quality, one choice for both UIs. */
+    /** How the picture fills the screen. Unlike the quality, one choice for both UIs. */
+    fun setAspectMode(mode: AspectMode) {
+        viewModelScope.launch { preferences.setAspectMode(mode) }
+    }
+
+    /** The next of the three, for the one button of the TV menu. */
     fun cycleAspectMode() {
         viewModelScope.launch { preferences.cycleAspectMode() }
     }

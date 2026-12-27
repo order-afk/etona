@@ -192,6 +192,15 @@ class MainViewModelTest {
         await("back to the start") { stored().aspectMode == AspectMode.FIT }
     }
 
+    @Test
+    fun aspectMode_setOnTouchIsUsedByTheTv() {
+        start()
+        model.setAspectMode(AspectMode.FILL)
+        await("stretched") { model.player.value.aspectMode == AspectMode.FILL }
+        start(isTelevision = true)
+        await("remembered") { model.player.value.aspectMode == AspectMode.FILL }
+    }
+
     // -------------------------------------------------- Home and favorites
 
     @Test

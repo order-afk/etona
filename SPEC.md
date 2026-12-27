@@ -21,14 +21,14 @@
    - `minBufferMs = 10_000`, `maxBufferMs = 25_000`, `bufferForPlaybackMs = 2_000`, `bufferForPlaybackAfterRebufferMs = 4_000`.
    - `targetBufferBytes`: `24 MB` (Touch mode), `40 MB` (TV mode).
 2. **Resolution Limits (`QualityPolicy`, applied through `TrackSelectionParameters`):** tracks above the limit are never selected, and the menus never offer them.
-   - **TV Mode:** fixed cap `1920×1080` (`Otomatik (Maks. 1080p)`, `1080p`, `720p`, `480p`).
+   - **TV Mode:** fixed cap `1920×1080` (`Otomatik (önerilen)`, `Çok net (1080p)`, `Net (720p)`, `Az internet (480p)`).
    - **Touch Mode:** the ceiling is the lowest of these, but at least 720p. It is worked out once per process (`DeviceProfile`):
      - **Screen:** the smallest of 720p, 1080p and 1440p that fills at least 85 % of the height a 16:9 picture gets on the panel.
      - **Device class:** 1440p only on tablets (smallest width ≥ 600dp) with at least 3.5 GiB RAM, otherwise 1080p. Never 4K.
      - **Decoder:** what a *hardware* H.264 decoder reports for 50 fps.
    - **Touch `Otomatik`** goes up to that ceiling, and stays at 720p on low-RAM devices and those with less than 2.5 GiB. It is also held at 720p while the network is metered (mobile data), and for a channel that starts while Android reports low memory. A quality chosen by hand is not held back by either.
    - **Decoder failure above 720p:** the same stream continues at 720p. After three such failures the process stays at 720p.
-   - The MatePad T8 therefore keeps exactly `Otomatik (Maks. 720p)`, `720p`, `480p`, `360p`.
+   - The MatePad T8 therefore keeps exactly `Otomatik (önerilen)`, `Net (720p)`, `Az internet (480p)`, `En az internet (360p)`.
 3. **Coil Limits:** `MemoryCache` max `10%` of heap; `DiskCache` max `32 MB`.
 4. **Compose & Build:** Enable R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) in `release`. No blur, heavy elevation shadows, or continuous animations on channel cards. Host `PlayerView` as a single stable instance inside `AndroidView` without resetting playback on recomposition.
 
@@ -42,7 +42,8 @@
 - Launches directly to channel grid (`Favoriler` or category tabs: `Ulusal`, `Haber`, `Spor`, `Belgesel & Yaşam`, `Çocuk`, optional `Harici`).
 - Responsive grid: 2 columns (phone), 3 portrait / 4 landscape (tablet).
 - Cards: min `56dp` touch target, clear logo, `18sp` bold channel name, 1-line `Şu an: <title>` EPG text.
-- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Sonraki`, `Görüntü`, `Kanal Listesi`, `Kalite`, `Favori`, `Geri`). One row from 760dp, otherwise two rows of four.
+- Fullscreen player (`FLAG_KEEP_SCREEN_ON`, immersive mode): single tap toggles large 4-second auto-hide controls (`Önceki`, `Duraklat`/`Oynat`, `Ses açık`/`Sessiz`, `Kanal Listesi`, `Sonraki`, star, gear, `Geri`). One row from 500dp, otherwise three and two.
+- Star and gear are at the top right. The star is filled for a favorite, and a tap names the new state for 2s. The gear opens the panel `Görüntü ve kalite` with picture shape and quality (§3.2, §4.3), which stays open after a choice. Below 500dp the channel texts have a line of their own.
 - Channel search: icon in the home top bar toggles a large search field with a one-tap clear button. Filters all channels live (§4.3); clearing or closing it restores the category tab.
 
 ### 4.2 TV UI (`ui/tv` — Next Start Pro / G10 Remote)
@@ -59,7 +60,7 @@
 
 ### 4.3 Shared
 - **Search matching:** Ignores case, Turkish accents (`ı/İ`, `ç`, `ğ`, `ö`, `ş`, `ü`), spaces and punctuation, across all categories. Names that start with the query come first, then other names, then channels found only by one of their optional `aliases` in `channels.json`.
-- **Görüntü (picture shape):** One press cycles `Sığdır` (fit, default) → `Doldur` (zoom) → `Esnet` (fill). One stored choice for both UIs.
+- **Görüntü (picture shape):** `Sığdır` (fit, default), `Doldur` (zoom) or `Esnet` (fill). On TV one press cycles through them in this order; touch picks one in the panel `Görüntü ve kalite`. One stored choice for both UIs.
 - **Pause:** Stops the player completely (no buffer, traffic, fallback or recovery timers) until the user resumes, also across a visit to another app. Resuming loads the channel anew at the live edge.
 - **Mute:** ExoPlayer volume only, never the device volume. Kept across channels until the process ends, not stored. A small `Ses kapalı` badge shows it while no controls are on screen.
 

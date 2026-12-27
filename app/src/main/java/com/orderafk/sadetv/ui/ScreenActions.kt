@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui
 
+import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
 import com.orderafk.sadetv.data.settings.VideoQuality
@@ -12,7 +13,7 @@ internal interface PlayerActions {
     fun onNext()
     fun onZap(channelId: String)
     fun onSelectQuality(quality: VideoQuality)
-    fun onCycleAspectMode()
+    fun onSelectAspectMode(mode: AspectMode)
     fun onTogglePause()
     fun onToggleMute()
     fun onToggleFavorite(channelId: String)
@@ -39,7 +40,7 @@ internal open class ViewModelPlayerActions(
     override fun onNext() = viewModel.next()
     override fun onZap(channelId: String) = viewModel.zapTo(channelId)
     override fun onSelectQuality(quality: VideoQuality) = viewModel.setQuality(quality)
-    override fun onCycleAspectMode() = viewModel.cycleAspectMode()
+    override fun onSelectAspectMode(mode: AspectMode) = viewModel.setAspectMode(mode)
     override fun onTogglePause() = viewModel.togglePause()
     override fun onToggleMute() = viewModel.toggleMute()
     override fun onToggleFavorite(channelId: String) = viewModel.toggleFavorite(channelId)

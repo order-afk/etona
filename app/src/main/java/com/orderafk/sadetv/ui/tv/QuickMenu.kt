@@ -112,7 +112,7 @@ internal fun QuickMenu(
                         MenuEntry(
                             icon = R.drawable.ic_quality,
                             label = stringResource(R.string.quality),
-                            value = state.quality.label(state.policy),
+                            value = stringResource(state.quality.label),
                             modifier = entryFocus(MenuPage.QUALITY),
                             onClick = { open(MenuPage.QUALITY) },
                         )
@@ -148,7 +148,7 @@ internal fun QuickMenu(
                         )
                     }
                     MenuPage.QUALITY -> Choices(
-                        options = state.policy.options.map { it to it.label(state.policy) },
+                        options = state.policy.options.map { it to stringResource(it.label) },
                         selected = state.quality,
                         selectedFocus = focus,
                     ) {
