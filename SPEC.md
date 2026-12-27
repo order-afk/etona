@@ -49,12 +49,13 @@
 ### 4.2 TV UI (`ui/tv` — Next Start Pro / G10 Remote)
 - **Startup:** Launches directly into **last watched channel fullscreen** (falls back to first default favorite on first run).
 - **G10 Key Map (Player Overlay Closed):**
-  - `DPAD_UP` / `CHANNEL_UP`: Next channel + 4s bottom info bar (channel, current/next EPG).
+  - `DPAD_UP` / `CHANNEL_UP`: Next channel + 4s bottom info bar (channel, current program with start, end and progress, next program).
   - `DPAD_DOWN` / `CHANNEL_DOWN`: Previous channel + 4s bottom info bar.
   - `DPAD_CENTER` / `ENTER` / `DPAD_LEFT`: Open translucent left **Channel Drawer** (video keeps playing).
   - `DPAD_RIGHT`: Open right **Quick Menu** (`Duraklat`/`Oynat`, `Ses açık`/`Ses kapalı`, `Kalite`, `Görüntü`, `Favori`, `Tema`, `Ayarlar`).
   - `MEDIA_PLAY_PAUSE` / `MEDIA_PLAY` / `MEDIA_PAUSE` / `VOLUME_MUTE` (on remotes that have them): pause, resume and mute, also while an overlay is open.
   - `BACK`: Close open drawer/menu; when closed, require double-Back within 2s (`Çıkmak için tekrar Geri tuşuna basın`).
+- **Info bar times:** `20.00 ▬▬▬▬──── 21.45` on a line of its own between `Şu an` and `Sonra`: `HH.mm`, 24 hours, in the device's time zone. The progress is worked out when the bar appears, then once a minute. Without a current program in the feed the line is left out.
 - **Drawer Focus:** High-contrast `3dp` focus border + `1.04f` scale; rows show logo, `20sp` bold name, current & next program.
 - **Search:** `Ara` at the top of the drawer opens a two-column panel: 6-column keypad (`A–Z`, `0–9`, `Boşluk`, `Sil`, `Temizle`) and live results. Never opens the system keyboard. `DPAD_RIGHT` at the keypad's edge goes to the first result, `DPAD_LEFT` back to the keypad; `BACK` clears the text, then returns to the drawer.
 

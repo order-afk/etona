@@ -195,7 +195,7 @@ private fun ChannelBrowser(
                 if (state.channels.isEmpty()) {
                     val favorites = state.selectedCategoryId == FAVORITES_CATEGORY_ID
                     Text(
-                        text = stringResource(if (favorites) R.string.favorites_empty else R.string.category_empty),
+                        text = stringResource(if (favorites) R.string.tv_favorites_empty else R.string.category_empty),
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
                         style = MaterialTheme.typography.titleMedium,
                     )

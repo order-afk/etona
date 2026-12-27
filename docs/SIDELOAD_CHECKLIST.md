@@ -129,6 +129,7 @@ The T8 stays at 720p on purpose. A Full HD phone or a tablet with 3 GB RAM or mo
 - [ ] Starts straight into fullscreen: TRT 1 the first time, later the channel watched last, also
       after pulling the power plug.
 - [ ] Up / CH+ next and down / CH- previous channel. The bar at the bottom goes away after 4 seconds.
+- [ ] The bar shows start and end of the program; the times match the broadcaster's schedule.
 - [ ] OK and left open the channel list on the current channel; the picture keeps running.
 - [ ] In the list: left goes to the tabs, down goes back to the channels, **Geri closes it at the first
       press**. The same in the menu and in the settings (did nothing in 1.0.0).

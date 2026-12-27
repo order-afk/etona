@@ -90,6 +90,7 @@ private const val EXIT_CONFIRM_MS = 2_000L
  * @param video the video surface, drawn below everything else.
  * @param settings drawn over everything; call the parameter to close it. The number
  *   changes whenever the settings must take the focus back.
+ * @param clock the time in epoch milliseconds, for the progress of the program.
  */
 @Composable
 internal fun TvPlayerScreen(
@@ -99,6 +100,7 @@ internal fun TvPlayerScreen(
     actions: TvPlayerActions,
     video: @Composable () -> Unit,
     settings: @Composable (refocus: Int, onClose: () -> Unit) -> Unit,
+    clock: () -> Long = System::currentTimeMillis,
 ) {
     var overlay by rememberSaveable { mutableStateOf(TvOverlay.NONE) }
     var infoVisible by rememberSaveable { mutableStateOf(true) }
@@ -201,7 +203,7 @@ internal fun TvPlayerScreen(
         Box(Modifier.fillMaxSize().onTap { x -> if (x < 0.5f) openDrawer() else overlay = TvOverlay.MENU })
 
         // An open panel would cover half of it.
-        if (overlay == TvOverlay.NONE && (infoVisible || pinned)) state.channel?.let { InfoBar(it) }
+        if (overlay == TvOverlay.NONE && (infoVisible || pinned)) state.channel?.let { InfoBar(it, clock) }
         if (overlay == TvOverlay.NONE && state.isMuted) {
             MutedBadge(
                 style = MaterialTheme.typography.bodySmall,
@@ -257,9 +259,9 @@ private val NAVIGATION_KEYS = setOf(
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter,
 )
 
-/** Channel, current and next program at the bottom of the screen. */
+/** Channel, current program with its times, and next program at the bottom of the screen. */
 @Composable
-private fun BoxScope.InfoBar(channel: ChannelUi) = TvPanelContent {
+private fun BoxScope.InfoBar(channel: ChannelUi, clock: () -> Long) = TvPanelContent {
     Row(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -281,11 +283,25 @@ private fun BoxScope.InfoBar(channel: ChannelUi) = TvPanelContent {
             channel.now?.let {
                 TvLine(stringResource(R.string.now_playing, it), MaterialTheme.typography.bodyMedium)
             }
+            if (channel.nowStart != null && channel.nowStop != null) {
+                ProgramTimeLine(channel.nowStart, channel.nowStop, clock)
+            }
             channel.next?.let {
                 TvLine(stringResource(R.string.next_playing, it), MaterialTheme.typography.bodySmall)
             }
         }
         Text(stringResource(R.string.tv_key_hint), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A line of its own, so that a long title cannot cut the times off. */
+@Composable
+private fun ProgramTimeLine(start: Long, stop: Long, clock: () -> Long) {
+    val now by rememberMinuteClock(clock)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(programTime(start), style = MaterialTheme.typography.bodyMedium)
+        ProgramProgress(start, stop, now, Modifier.weight(1f, fill = false).widthIn(max = 320.dp).fillMaxWidth())
+        Text(programTime(stop), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -32,7 +32,13 @@ enum class EpgRefreshResult {
 }
 
 /** Program titles; null where the feed has a gap. */
-data class NowAndNext(val now: String?, val next: String?)
+data class NowAndNext(
+    val now: String?,
+    val next: String?,
+    /** When the current program starts and ends, in epoch milliseconds; null without one. */
+    val nowStart: Long? = null,
+    val nowStop: Long? = null,
+)
 
 /** Keeps the next 24 hours of program data for active channels in Room. */
 class EpgRepository(
@@ -51,9 +57,12 @@ class EpgRepository(
     fun observeNowAndNext(nowMillis: Long): Flow<Map<String, NowAndNext>> =
         dao.observeNowAndNext(nowMillis).map { programs ->
             programs.groupBy { it.epgId }.mapValues { (_, list) ->
+                val current = list.firstOrNull { it.startMillis <= nowMillis }
                 NowAndNext(
-                    now = list.firstOrNull { it.startMillis <= nowMillis }?.title,
+                    now = current?.title,
                     next = list.firstOrNull { it.startMillis > nowMillis }?.title,
+                    nowStart = current?.startMillis,
+                    nowStop = current?.stopMillis,
                 )
             }
         }

@@ -141,6 +141,8 @@ class MainViewModel(
                     isFavorite = channel.id in favorites,
                     searchKey = searchKeys.getValue(channel.id).name,
                     aliasKeys = searchKeys.getValue(channel.id).aliases,
+                    nowStart = program?.nowStart,
+                    nowStop = program?.nowStop,
                 )
             }
         }.flowOn(computeDispatcher).whileUiActive(emptyMap())

@@ -233,6 +233,7 @@ class TouchScreensTest {
         controls("Favorilerden çıkar").performClick()
         nextFrame()
         nextFrame()
+        compose.onNodeWithText("Favorilerden çıkarıldı").assertIsDisplayed()
         current = channels[2].copy(isFavorite = true)
         nextFrame()
         nextFrame()

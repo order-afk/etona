@@ -293,6 +293,8 @@ class MainViewModelTest {
         )
         start(config(epgUrl = epg))
         await("programs") { ui("a").now == "Haberler" }
+        assertEquals(60 * 60_000L, ui("a").nowStop!! - ui("a").nowStart!!)
+        assertNull("nothing on air yet", ui("c").nowStart)
         assertEquals("Dizi", ui("a").next)
         assertNull("nothing on air yet", ui("c").now)
         assertEquals("Spor", ui("c").next)

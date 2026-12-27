@@ -26,6 +26,9 @@ data class ChannelUi(
     val searchKey: String = searchKey(name),
     /** The same for [com.orderafk.sadetv.data.channels.Channel.aliases]. */
     val aliasKeys: List<String> = emptyList(),
+    /** When the program [now] starts and ends, in epoch milliseconds; null without one. */
+    val nowStart: Long? = null,
+    val nowStop: Long? = null,
 )
 
 /** [name] is null for the favorites tab, whose label is a string resource. */

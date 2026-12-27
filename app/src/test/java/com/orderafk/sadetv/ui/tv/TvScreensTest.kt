@@ -13,6 +13,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -57,6 +59,7 @@ import com.orderafk.sadetv.ui.SettingsUiState
 import com.orderafk.sadetv.ui.onEmptyActivity
 import com.orderafk.sadetv.ui.theme.SadeTvTvTheme
 import com.orderafk.sadetv.ui.useRemote
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,6 +99,10 @@ class TvScreensTest {
     private var favorites by mutableStateOf(emptySet<String>())
     private var newsEmpty by mutableStateOf(false)
     private var settings by mutableStateOf(SettingsUiState(uiMode = UiMode.TV, remoteConfigUrl = "https://a.example/c.json"))
+    private var now = START
+
+    /** Changes the channel on air, e.g. to give it program times. */
+    private var onAir: ChannelUi.() -> ChannelUi = { this }
 
     // ------------------------------------------------------------- Key map
 
@@ -168,6 +175,33 @@ class TvScreensTest {
         assertEquals(listOf("exit"), events)
     }
 
+    // ------------------------------------------------------------ Info bar
+
+    @Test
+    fun infoBar_showsTimesAndProgressOnceAMinute() {
+        compose.mainClock.autoAdvance = false
+        now = START + 42 * MINUTE
+        onAir = { copy(now = "Çok uzun bir program adı ".repeat(12), nowStart = START, nowStop = START + 105 * MINUTE) }
+        playback = PlaybackState.Paused(channel("u12")) // The bar stays.
+        showPlayer()
+        nextFrame()
+        compose.onNodeWithText(programTime(START)).assertIsDisplayed() // Whatever the length of the title.
+        compose.onNodeWithText(programTime(START + 105 * MINUTE)).assertIsDisplayed()
+        progress().assertRangeInfoEquals(ProgressBarRangeInfo(0.4f, 0f..1f))
+
+        now += 21 * MINUTE
+        compose.mainClock.advanceTimeBy(MINUTE)
+        nextFrame()
+        progress().assertRangeInfoEquals(ProgressBarRangeInfo(0.6f, 0f..1f))
+    }
+
+    @Test
+    fun infoBar_withoutTimesLooksAsBefore() {
+        showPlayer()
+        infoBar().assertIsDisplayed()
+        progress().assertDoesNotExist()
+    }
+
     // -------------------------------------------------------------- Drawer
 
     @Test
@@ -229,7 +263,9 @@ class TvScreensTest {
         press(Key.DirectionLeft)
         press(Key.DirectionLeft)
         focusedTab("Favoriler")
-        compose.onNodeWithText("Henüz favori kanalınız yok.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(
+            "Henüz favori kanalınız yok.\nBir kanalı izlerken sağ oka basıp “Favorilere ekle”yi seçin.",
+        ).assertIsDisplayed()
         press(Key.DirectionDown)
         focusedTab("Favoriler")
 
@@ -790,7 +826,7 @@ class TvScreensTest {
             val channel = all.first { it.id == current }
             TvPlayerScreen(
                 state = PlayerUiState(
-                    playback, channel.copy(isFavorite = current in favorites), national, PlaybackMode.TV, quality, aspect,
+                    playback, channel.copy(isFavorite = current in favorites).onAir(), national, PlaybackMode.TV, quality, aspect,
                     QualityPolicy.TV, muted,
                 ),
                 home = HomeUiState(false, CATEGORIES, category, visible, all),
@@ -800,6 +836,7 @@ class TvScreensTest {
                 settings = { refocus, onClose ->
                     TvSettingsScreen(settings.copy(themeMode = theme), settingsActions(onClose), refocus)
                 },
+                clock = { now },
             )
         }
     }
@@ -936,6 +973,8 @@ class TvScreensTest {
 
     private fun infoBar() = compose.onNodeWithTag(INFO_BAR_TAG)
 
+    private fun progress() = compose.onNodeWithTag(PROGRAM_PROGRESS_TAG)
+
     private fun tapVideo(xFraction: Float) {
         compose.onRoot().performTouchInput { click(Offset(width * xFraction, height * 0.45f)) }
         compose.waitForIdle()
@@ -943,6 +982,8 @@ class TvScreensTest {
 
     private companion object {
         const val EXIT_HINT = "Çıkmak için tekrar Geri tuşuna basın"
+        const val MINUTE = 60_000L
+        val START = Instant.parse("2026-12-27T17:00:00Z").toEpochMilli()
         val CATEGORIES = listOf(
             CategoryUi("favoriler", null), CategoryUi("ulusal", "Ulusal"), CategoryUi("haber", "Haber"),
         )
