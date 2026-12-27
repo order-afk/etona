@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="18 18 72 72" role="img" aria-label="Etona">
+  <rect x="18" y="18" width="72" height="72" rx="17" fill="#0B3D91"/>
+  <path fill="none" stroke="#FFD54F" stroke-width="3" stroke-linecap="round" d="M46 34l8 8 8-8"/>
+  <rect x="28" y="42" width="52" height="32" rx="4" fill="#FFFFFF"/>
+  <path fill="#0B3D91" d="M49 50l14 8-14 8z"/>
+  <path fill="#FFD54F" d="M44 77h20v3H44z"/>
+</svg>
