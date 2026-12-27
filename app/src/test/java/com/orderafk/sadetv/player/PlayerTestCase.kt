@@ -68,7 +68,8 @@ abstract class PlayerTestCase internal constructor() {
     protected fun channel(vararg urls: String, id: String = "x") =
         Channel(id, id.uppercase(), "c", streams = urls.map { StreamSource(it) })
 
-    protected fun awaitPlaying() = pumpUntil("playing") { controller.state.value is PlaybackState.Playing }
+    protected fun awaitPlaying(stepMs: Long = 20) =
+        pumpUntil("playing", stepMs) { controller.state.value is PlaybackState.Playing }
 
     protected fun awaitFailed(): PlaybackState.Failed {
         pumpUntil("failed") { controller.state.value is PlaybackState.Failed }
@@ -109,13 +110,18 @@ abstract class PlayerTestCase internal constructor() {
         while (SystemClock.elapsedRealtime() < end) step(stepMs)
     }
 
-    protected fun pumpUntil(what: String, condition: () -> Boolean) {
+    /**
+     * The player's clock runs about [stepMs] / 2 times as fast as the real one. The local
+     * server answers in real time, so a test that measures how long the player takes for
+     * something with requests in it needs a small step. Otherwise it measures the machine.
+     */
+    protected fun pumpUntil(what: String, stepMs: Long = 20, condition: () -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 60_000
         while (!condition()) {
             if (SystemClock.elapsedRealtime() > deadline) {
                 throw AssertionError("Not reached: $what; states=$states; requests=${server.paths()}")
             }
-            step(20)
+            step(stepMs)
         }
     }
 
