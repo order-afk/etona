@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -84,6 +85,7 @@ class MainViewModel(
     private val external = MutableStateFlow(External(ExternalStatus.Off, emptyList()))
     private val externalReloads = MutableStateFlow(0)
     private val selectedCategory = MutableStateFlow(FAVORITES_CATEGORY_ID)
+    private val scheduledChannel = MutableStateFlow<String?>(null)
     private val playlist = MutableStateFlow<List<Channel>>(emptyList())
     private val messages = MutableStateFlow(Messages())
     private val catchingUp = Mutex()
@@ -100,14 +102,17 @@ class MainViewModel(
         .map { AppUiState(it.themeMode, resolveMode(it.uiMode, isTelevision)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Re-queried every minute while a screen is watching. */
-    private val epg: Flow<Map<String, NowAndNext>> = flow {
+    /** The time, at once and then with every full minute. */
+    private val minutes: Flow<Long> = flow {
         while (true) {
             val now = clock()
             emit(now)
             delay(MINUTE_MILLIS - Math.floorMod(now, MINUTE_MILLIS))
         }
-    }.flatMapLatest { now ->
+    }
+
+    /** Re-queried every minute while a screen is watching. */
+    private val epg: Flow<Map<String, NowAndNext>> = minutes.flatMapLatest { now ->
         // A damaged database costs the program texts, never the channels.
         epgRepository.observeNowAndNext(now).catch { emit(emptyMap()) }
     }.distinctUntilChanged()
@@ -164,6 +169,23 @@ class MainViewModel(
                 allChannels = config.channels.mapNotNull { models[it.id] },
             )
         }.flowOn(computeDispatcher).whileUiActive(HomeUiState())
+
+    /**
+     * The next programs of the channel given to [showSchedule]; null while none is asked for.
+     * The id travels with its programs, so they never appear under another channel's name.
+     */
+    val schedule: StateFlow<ScheduleUi?> =
+        combine(scheduledChannel, catalog) { id, config ->
+            id?.let { it to config?.channels?.find { channel -> channel.id == id }?.epgId?.trim() }
+        }.distinctUntilChanged().flatMapLatest { asked ->
+            val (id, epgId) = asked ?: return@flatMapLatest flowOf(null)
+            if (epgId == null) return@flatMapLatest flowOf(ScheduleUi(id, emptyList()))
+            minutes.flatMapLatest { now ->
+                epgRepository.observeSchedule(epgId, now).catch { emit(emptyList()) }
+            }.map { programs ->
+                ScheduleUi(id, programs.map { ProgramUi(it.title, it.startMillis, it.stopMillis) })
+            }
+        }.whileUiActive(null)
 
     private data class Lineup(val models: Map<String, ChannelUi>, val playlist: List<ChannelUi>)
 
@@ -240,6 +262,11 @@ class MainViewModel(
 
     fun selectCategory(id: String) {
         selectedCategory.value = id
+    }
+
+    /** Opens the schedule of a channel in [schedule]; null when no panel shows one. */
+    fun showSchedule(channelId: String?) {
+        scheduledChannel.value = channelId
     }
 
     /** Plays a channel from the home screen; the visible category becomes the playlist. */

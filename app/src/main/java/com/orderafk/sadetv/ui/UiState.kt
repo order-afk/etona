@@ -31,6 +31,14 @@ data class ChannelUi(
     val nowStop: Long? = null,
 )
 
+/** One program; the times are epoch milliseconds. */
+@Immutable
+data class ProgramUi(val title: String, val start: Long, val stop: Long)
+
+/** The next programs of one channel. [programs] is empty if none are known. */
+@Immutable
+data class ScheduleUi(val channelId: String, val programs: List<ProgramUi>)
+
 /** [name] is null for the favorites tab, whose label is a string resource. */
 @Immutable
 data class CategoryUi(val id: String, val name: String?)
