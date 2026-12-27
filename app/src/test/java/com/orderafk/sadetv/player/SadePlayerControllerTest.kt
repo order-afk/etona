@@ -111,7 +111,7 @@ class SadePlayerControllerTest : PlayerTestCase() {
     fun serverErrorOnThePlaylist_switchesAtOnceIfThereIsABackup() {
         val startedAt = SystemClock.elapsedRealtime()
         controller.play(channel(server.status("/a.m3u8", 502), server.audio("ok")))
-        awaitPlaying()
+        awaitPlaying(stepMs = 1)
         assertTrue("after ${elapsedSince(startedAt)} ms", elapsedSince(startedAt) < 1_000)
         assertEquals(1, server.paths().count { it == "/a.m3u8" })
     }
@@ -168,7 +168,8 @@ class SadePlayerControllerTest : PlayerTestCase() {
         server.requests.clear()
         controller.retry()
         awaitPlaying()
-        assertEquals("/a.m3u8", server.paths().first())
+        // A segment of the earlier stream may still be requested just before the retry.
+        assertEquals("/a.m3u8", server.paths().first { it.endsWith(".m3u8") })
     }
 
     // -------------------------------------------------- Automatic recovery
