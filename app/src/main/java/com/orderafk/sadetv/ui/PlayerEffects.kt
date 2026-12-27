@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui
 
+import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -25,6 +26,17 @@ internal fun FullscreenEffect(keepScreenOn: Boolean) {
     DisposableEffect(window, keepScreenOn) {
         if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+}
+
+/** Turns the window sideways while [active], also with the rotation locked, and then gives it back to the system. */
+@Composable
+internal fun LandscapeEffect(active: Boolean) {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity, active) {
+        activity.requestedOrientation =
+            if (active) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
 }
 
