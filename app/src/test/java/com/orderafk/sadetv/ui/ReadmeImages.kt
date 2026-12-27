@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -53,7 +55,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import com.orderafk.sadetv.R
 import com.orderafk.sadetv.data.channels.Channel
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.VideoQuality
@@ -83,22 +87,23 @@ import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Draws the pictures of README.md from the real screens, with invented channels and a drawn landscape
- * instead of a broadcast. Skipped unless ETONA_IMAGES names the folder to write to:
+ * Draws the pictures of README.md from the real screens, and those of README.en.md in the folder "en" beside them. The
+ * channels are invented, and a drawn landscape replaces the broadcast. Skipped unless ETONA_IMAGES names the folder:
  *
  *     ETONA_IMAGES="$PWD/docs/images" ./gradlew testDebugUnitTest --tests '*ReadmeImages' --rerun
  */
 @OptIn(ExperimentalTestApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING) // The last test puts the screens of the others together.
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [31])
-class ReadmeImages {
+class ReadmeImages(private val language: AppLanguage) {
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val folder: String? = System.getenv("ETONA_IMAGES")
@@ -135,7 +140,7 @@ class ReadmeImages {
     @Test @Config(qualifiers = PHONE)
     fun player_picturePanel() {
         player()
-        compose.onNodeWithContentDescription("Görüntü ve kalite").performClick()
+        compose.onNodeWithContentDescription(text(R.string.picture_panel)).performClick()
         keep("picture")
     }
 
@@ -147,7 +152,7 @@ class ReadmeImages {
             override val containerSize = IntSize(1, 2)
         }
         player()
-        compose.onNodeWithText("Tam ekran").performClick()
+        compose.onNodeWithText(text(R.string.fullscreen)).performClick()
         window = null
         keep("fullscreen")
     }
@@ -189,7 +194,7 @@ class ReadmeImages {
     @Test @Config(qualifiers = REMOTE)
     fun remote_dark() = remote("remote-dark", ink = Color(0xFFF0F6FC), quiet = Color(0xFF9198A1))
 
-    /** Twice as wide as README.md shows them, for sharp letters. */
+    /** Twice as wide as the README shows them, for sharp letters. */
     @Test
     fun zz_putTogether() {
         for (name in listOf("home-light", "home-dark", "search-light", "search-dark", "player", "picture")) {
@@ -210,7 +215,7 @@ class ReadmeImages {
     // ------------------------------------------------------------- Screens
 
     private fun home(name: String, theme: ThemeMode, search: String? = null) {
-        compose.setContent {
+        show {
             SadeTvTheme(theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     HomeScreen(
@@ -226,7 +231,7 @@ class ReadmeImages {
         }
         settle()
         if (search != null) {
-            compose.onNodeWithContentDescription("Kanal ara").performClick()
+            compose.onNodeWithContentDescription(text(R.string.search_open)).performClick()
             settle()
             compose.onNode(hasSetTextAction()).performTextInput(search)
         }
@@ -237,7 +242,7 @@ class ReadmeImages {
         val state = PlayerUiState(
             PlaybackState.Playing(ON_AIR), CHANNELS[0], CHANNELS, PlaybackMode.TOUCH, policy = QualityPolicy.TOUCH_BASIC,
         )
-        compose.setContent {
+        show {
             CompositionLocalProvider(LocalWindowInfo provides (window ?: LocalWindowInfo.current)) {
                 SadeTvTheme(ThemeMode.DARK) { PlayerScreen(state, actions) { Broadcast() } }
             }
@@ -247,7 +252,7 @@ class ReadmeImages {
 
     private fun tv() {
         useRemote()
-        compose.setContent {
+        show {
             SadeTvTvTheme(ThemeMode.DARK) {
                 TvPlayerScreen(
                     state = PlayerUiState(
@@ -267,8 +272,9 @@ class ReadmeImages {
     }
 
     private fun remote(name: String, ink: Color, quiet: Color) {
+        val texts = if (language == AppLanguage.ENGLISH) RemoteTexts.ENGLISH else RemoteTexts.TURKISH
         compose.activity.window.setBackgroundDrawable(ColorDrawable(0))
-        compose.setContent { SadeTvTheme(ThemeMode.DARK) { Remote(ink, quiet) } }
+        show { SadeTvTheme(ThemeMode.DARK) { Remote(texts, ink, quiet) } }
         keep(name)
     }
 
@@ -298,6 +304,17 @@ class ReadmeImages {
 
     // ------------------------------------------------------------- Helpers
 
+    private fun show(content: @Composable () -> Unit) = compose.setContent {
+        LocalizedContent(language) {
+            localized = LocalContext.current
+            content()
+        }
+    }
+
+    /** Of the screens in their language. */
+    private lateinit var localized: Context
+    private fun text(id: Int): String = localized.getString(id)
+
     private fun press(vararg codes: Int) {
         for (code in codes) {
             compose.runOnUiThread {
@@ -324,7 +341,7 @@ class ReadmeImages {
     }
 
     private fun write(name: String, picture: Bitmap) {
-        val file = File(checkNotNull(folder), "$name.png").apply { parentFile?.mkdirs() }
+        val file = File(checkNotNull(folder), if (language == AppLanguage.ENGLISH) "en/$name.png" else "$name.png").apply { parentFile?.mkdirs() }
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -378,29 +395,33 @@ class ReadmeImages {
         return result
     }
 
-    private companion object {
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun languages() = listOf(AppLanguage.TURKISH, AppLanguage.ENGLISH)
+
         /** The screens of the tests so far. */
-        val shots = mutableMapOf<String, Bitmap>()
+        private val shots = mutableMapOf<String, Bitmap>()
 
-        const val PHONE = "tr-rTR-w393dp-h851dp-port-xhdpi"
-        const val PHONE_NIGHT = "tr-rTR-w393dp-h851dp-port-night-xhdpi"
-        const val PHONE_WIDE = "tr-rTR-w851dp-h393dp-land-xhdpi"
-        const val TABLET = "tr-rTR-w960dp-h600dp-land-xhdpi"
-        const val TABLET_NIGHT = "tr-rTR-w960dp-h600dp-land-night-xhdpi"
-        const val TV = "tr-rTR-w960dp-h540dp-land-television-xhdpi"
-        const val REMOTE = "tr-rTR-w840dp-h330dp-land-xhdpi"
-        val ZONE: ZoneId = ZoneId.of("Europe/Istanbul")
+        private const val PHONE = "tr-rTR-w393dp-h851dp-port-xhdpi"
+        private const val PHONE_NIGHT = "tr-rTR-w393dp-h851dp-port-night-xhdpi"
+        private const val PHONE_WIDE = "tr-rTR-w851dp-h393dp-land-xhdpi"
+        private const val TABLET = "tr-rTR-w960dp-h600dp-land-xhdpi"
+        private const val TABLET_NIGHT = "tr-rTR-w960dp-h600dp-land-night-xhdpi"
+        private const val TV = "tr-rTR-w960dp-h540dp-land-television-xhdpi"
+        private const val REMOTE = "tr-rTR-w840dp-h330dp-land-xhdpi"
+        private val ZONE: ZoneId = ZoneId.of("Europe/Istanbul")
 
-        fun at(time: String): Long =
+        private fun at(time: String): Long =
             ZonedDateTime.of(2026, 12, 27, 0, 0, 0, 0, ZONE).with(LocalTime.parse(time)).toInstant().toEpochMilli()
 
-        val CATEGORIES = listOf(
+        private val CATEGORIES = listOf(
             CategoryUi("favoriler", null), CategoryUi("ulusal", "Ulusal"), CategoryUi("haber", "Haber"),
             CategoryUi("spor", "Spor"), CategoryUi("belgesel", "Belgesel & Yaşam"), CategoryUi("cocuk", "Çocuk"),
         )
 
         /** Invented: names and logos of real channels belong to their owners. */
-        val CHANNELS = listOf(
+        private val CHANNELS = listOf(
             channel("Yakamoz TV", "Sahil Yolu", "Gece Haberleri", favorite = true, "20:00", "21:15"),
             channel("Çınar TV", "Ev Yemekleri", "Bahçe Günlüğü"),
             channel("Martı TV", "Film Kuşağı", "Hava Durumu", favorite = true),
@@ -415,24 +436,51 @@ class ReadmeImages {
             channel("Papatya TV", "El Emeği", "Çay Molası"),
         )
 
-        val ON_AIR = Channel("Yakamoz TV", "Yakamoz TV", "ulusal")
+        private val ON_AIR = Channel("Yakamoz TV", "Yakamoz TV", "ulusal")
 
-        val EVENING = listOf(
+        private val EVENING = listOf(
             ProgramUi("Sahil Yolu", at("20:00"), at("21:15")),
             ProgramUi("Gece Haberleri", at("21:15"), at("22:00")),
             ProgramUi("Film Kuşağı", at("22:00"), at("23:50")),
             ProgramUi("Gece Müziği", at("23:50"), at("23:59")),
         )
 
-        fun channel(
+        private fun channel(
             name: String, now: String, next: String, favorite: Boolean = false, start: String? = null, stop: String? = null,
         ) = ChannelUi(name, name, null, now, next, favorite, nowStart = start?.let(::at), nowStop = stop?.let(::at))
     }
 }
 
+/** What each key does, and the name of the key. */
+private enum class RemoteTexts(
+    val up: Pair<String, String>,
+    val right: Pair<String, String>,
+    val down: Pair<String, String>,
+    val left: Pair<String, String>,
+    val back: Pair<String, String>,
+    val backKey: String,
+) {
+    TURKISH(
+        up = "Sonraki kanal" to "Yukarı ok",
+        right = "Menü" to "Sağ ok",
+        down = "Önceki kanal" to "Aşağı ok",
+        left = "Kanal listesi ve arama" to "OK veya sol ok",
+        back = "Çıkış" to "Geri tuşuna iki kez",
+        backKey = "Geri",
+    ),
+    ENGLISH(
+        up = "Next channel" to "Up arrow",
+        right = "Menu" to "Right arrow",
+        down = "Previous channel" to "Down arrow",
+        left = "Channel list and search" to "OK or left arrow",
+        back = "Exit" to "Back key twice",
+        backKey = "Back",
+    ),
+}
+
 /** The arrow keys of a remote and what each does while nothing is open. */
 @Composable
-private fun Remote(ink: Color, quiet: Color) {
+private fun Remote(texts: RemoteTexts, ink: Color, quiet: Color) {
     val measurer = rememberTextMeasurer()
     val bold = MaterialTheme.typography.titleLarge.copy(color = ink, fontWeight = FontWeight.Bold)
     val plain = MaterialTheme.typography.bodyMedium.copy(color = quiet)
@@ -471,17 +519,17 @@ private fun Remote(ink: Color, quiet: Color) {
         )
         pill(Color(0xFF5B6270), 51.5f, 23.5f)
         pill(Color(0xFF14161B), 50f, 22f)
-        val backText = measurer.measure("Geri", bold.copy(color = Color.White, fontSize = bold.fontSize * 0.9f))
+        val backText = measurer.measure(texts.backKey, bold.copy(color = Color.White, fontSize = bold.fontSize * 0.9f))
         drawText(backText, topLeft = key - Offset(backText.size.width / 2f, backText.size.height / 2f))
 
         /** A line from [keyEdge] to the text beside it: what happens, and below it the key. */
-        fun note(keyEdge: Offset, right: Boolean, title: String, detail: String) {
+        fun note(keyEdge: Offset, right: Boolean, text: Pair<String, String>) {
             val sign = if (right) 1 else -1
             val end = center.x + sign * 160.dp.toPx()
             drawLine(quiet, keyEdge, Offset(end, keyEdge.y), 1.5.dp.toPx())
             drawCircle(quiet, 3.dp.toPx(), keyEdge)
-            val head = measurer.measure(title, bold)
-            val sub = measurer.measure(detail, plain)
+            val head = measurer.measure(text.first, bold)
+            val sub = measurer.measure(text.second, plain)
             val top = keyEdge.y - (head.size.height + sub.size.height) / 2f
             fun x(width: Int) = if (right) end + 12.dp.toPx() else end - 12.dp.toPx() - width
             drawText(head, topLeft = Offset(x(head.size.width), top))
@@ -489,11 +537,11 @@ private fun Remote(ink: Color, quiet: Color) {
         }
 
         fun beside(dx: Float, dy: Float) = center + Offset(dx.dp.toPx(), dy.dp.toPx())
-        note(beside(26f, -81f), right = true, "Sonraki kanal", "Yukarı ok")
-        note(beside(103f, 0f), right = true, "Menü", "Sağ ok")
-        note(beside(26f, 81f), right = true, "Önceki kanal", "Aşağı ok")
-        note(beside(-103f, 0f), right = false, "Kanal listesi ve arama", "OK veya sol ok")
-        note(key - Offset(40.dp.toPx(), 0f), right = false, "Çıkış", "Geri tuşuna iki kez")
+        note(beside(26f, -81f), right = true, texts.up)
+        note(beside(103f, 0f), right = true, texts.right)
+        note(beside(26f, 81f), right = true, texts.down)
+        note(beside(-103f, 0f), right = false, texts.left)
+        note(key - Offset(40.dp.toPx(), 0f), right = false, texts.back)
     }
 }
 
