@@ -56,7 +56,8 @@ TV'de menü ve liste kapalıyken kumanda tuşları:
 - **Türkçe arama:** Büyük/küçük harf, Türkçe karakter, boşluk ve noktalama farkını yok sayar. Diğer adları da
   bulur: "fox" yazınca NOW çıkar.
 - **TV'de arama:** Uygulamanın kendi harf tuşlarıyla yapılır; sistem klavyesi (Gboard) açılmaz.
-- **Yayın akışı (EPG):** Şu anki ve sonraki program, önümüzdeki 24 saat için saklanır.
+- **Yayın akışı (EPG):** Şu anki ve sonraki program, önümüzdeki 24 saat için saklanır. TV'de kanal listesindeyken
+  sağ ok, seçili kanalın sıradaki programlarını gösterir.
 - **Harici liste:** İsteğe bağlı bir M3U adresi ayrı bir "Harici" kategorisinde gösterilir. Varsayılan olarak kapalıdır.
 
 ### Performans ve gizlilik

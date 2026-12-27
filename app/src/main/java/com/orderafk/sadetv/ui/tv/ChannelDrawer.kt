@@ -277,7 +277,7 @@ private fun ChannelBrowser(
                     TvLine(
                         text = stringResource(R.string.tv_schedule_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 20.dp),
                     )
                 }
             }
