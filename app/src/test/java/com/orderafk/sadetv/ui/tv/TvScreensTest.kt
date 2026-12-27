@@ -229,7 +229,9 @@ class TvScreensTest {
         press(Key.DirectionLeft)
         press(Key.DirectionLeft)
         focusedTab("Favoriler")
-        compose.onNodeWithText("Henüz favori kanalınız yok.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(
+            "Henüz favori kanalınız yok.\nBir kanalı izlerken sağ oka basıp “Favorilere ekle”yi seçin.",
+        ).assertIsDisplayed()
         press(Key.DirectionDown)
         focusedTab("Favoriler")
 
