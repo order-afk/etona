@@ -55,7 +55,7 @@ class EpgRepositoryTest {
             program("a", 25, 26, "Tomorrow"), program("b", 0, 1, "Inactive"))
         assertEquals(EpgRefreshResult.REFRESHED, refresh())
         assertEquals(listOf("Now", "Next", "Later"), titles())
-        assertEquals(mapOf("a" to NowAndNext("Now", "Next")), repository.observeNowAndNext(now).first())
+        assertEquals(mapOf("a" to NowAndNext("Now", "Next", start, start + HOUR)), repository.observeNowAndNext(now).first())
         assertEquals("temp file removed", 0, folder.root.listFiles()!!.size)
     }
 
@@ -69,9 +69,9 @@ class EpgRepositoryTest {
         refresh(setOf("a", "b", "c"))
         assertEquals(
             mapOf(
-                "a" to NowAndNext("A now", "A next"),
+                "a" to NowAndNext("A now", "A next", start, start + HOUR),
                 "b" to NowAndNext(null, "B next"),
-                "c" to NowAndNext("C now", null),
+                "c" to NowAndNext("C now", null, start, start + 5 * HOUR),
             ),
             repository.observeNowAndNext(now).first(),
         )
