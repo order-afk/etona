@@ -244,7 +244,7 @@ class MainViewModel(
             catchUp()
         }
         // A TV box is often up before its Wi-Fi.
-        viewModelScope.launch { connectivity.filter { it != Connectivity.OFFLINE }.collect { catchUp() } }
+        viewModelScope.launch { connectivity.filter { it != Connectivity.OFFLINE }.collect { catchUp(mayWait = true) } }
         viewModelScope.launch {
             // The broadcaster may have moved; the player restarts by itself on new addresses.
             controller.state.filter { (it as? PlaybackState.Failed)?.reason == FailureReason.ALL_STREAMS_FAILED }
@@ -455,10 +455,15 @@ class MainViewModel(
         viewModelScope.launch { catchUp() }
     }
 
-    /** Refreshes whatever is out of date. Costs nothing if everything is recent. */
-    private suspend fun catchUp(listMaxAge: Long = LIST_MAX_AGE_MILLIS) {
-        // Several reasons can come at once, as at the start; one run is enough for all.
-        if (catchingUp.tryLock()) {
+    /**
+     * Refreshes whatever is out of date. Costs nothing if everything is recent.
+     *
+     * Several reasons can come at once, as at the start; one run is enough for all. Only a new connection waits
+     * for its turn ([mayWait]): a run that began without one can still fail.
+     */
+    private suspend fun catchUp(listMaxAge: Long = LIST_MAX_AGE_MILLIS, mayWait: Boolean = false) {
+        if (mayWait) catchingUp.lock()
+        if (mayWait || catchingUp.tryLock()) {
             try {
                 // A negative age means the clock was wrong back then.
                 val age = listRefreshedAt?.let { clock() - it }

@@ -36,6 +36,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -343,6 +344,27 @@ class MainViewModelTest {
         remoteConfig = config()
         // Some networks never pass Android's own check, but work.
         connectivity.value = Connectivity.UNVERIFIED
+        await("remote list") { shown() == listOf("a", "c") }
+    }
+
+    /** The first attempt began without a connection and fails only after it is back. */
+    @Test
+    fun connectionReturnsDuringTheFirstAttempt_triesAgain() {
+        connectivity.value = Connectivity.OFFLINE
+        val firstMayFail = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        configServer.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (attempts.getAndIncrement() > 0) return MockResponse().setBody(config())
+                firstMayFail.await(5, TimeUnit.SECONDS)
+                return MockResponse().setResponseCode(500)
+            }
+        }
+        start(remote = null)
+        await("first attempt") { attempts.get() == 1 }
+        connectivity.value = Connectivity.UNVERIFIED
+        latest { }
+        firstMayFail.countDown()
         await("remote list") { shown() == listOf("a", "c") }
     }
 
