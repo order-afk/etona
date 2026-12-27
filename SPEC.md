@@ -57,6 +57,17 @@
   - `BACK`: Close open drawer/menu; when closed, require double-Back within 2s (`Çıkmak için tekrar Geri tuşuna basın`).
 - **Info bar times:** `20.00 ▬▬▬▬──── 21.45` on a line of its own between `Şu an` and `Sonra`: `HH.mm`, 24 hours, in the device's time zone. The progress is worked out when the bar appears, then once a minute. Without a current program in the feed the line is left out.
 - **Drawer Focus:** High-contrast `3dp` focus border + `1.04f` scale; rows show logo, `20sp` bold name, current & next program.
+- **Schedule panel:** `340dp` beside the `460dp` drawer, so `160dp` of the picture stay visible: channel name, `Yayın akışı`, up to 6 programs that have not ended (start time, title on at most two lines) and `Sol ok: Kapat`. The current program is filled and shows its progress. It follows the focused row, never takes the focus itself and never shows the programs of another channel. Without data: `Yayın akışı bilgisi yok`. While it is open, the status card is not drawn. A fixed line below the list, `Sağ ok: Yayın akışı`, tells of it. The drawer always opens without it; a tap on it closes it. Keys while a channel row has the focus (a held key counts once):
+
+  | Key | Panel closed | Panel open |
+  |---|---|---|
+  | `DPAD_RIGHT` | Opens it | Nothing |
+  | `DPAD_LEFT` | Goes to the tabs | Closes it, focus stays on the row |
+  | `BACK` | Closes the drawer | Closes the panel only |
+  | `DPAD_UP` / `DPAD_DOWN` | Previous / next row | The same, and the panel follows |
+  | `DPAD_UP` on the first row | Goes to the tabs | The same, and the panel closes |
+  | `DPAD_CENTER` / `ENTER` | Plays the channel, closes the drawer | Plays the channel, closes both |
+
 - **Search:** `Ara` at the top of the drawer opens a two-column panel: 6-column keypad (`A–Z`, `0–9`, `Boşluk`, `Sil`, `Temizle`) and live results. Never opens the system keyboard. `DPAD_RIGHT` at the keypad's edge goes to the first result, `DPAD_LEFT` back to the keypad; `BACK` clears the text, then returns to the drawer.
 
 ### 4.3 Shared
@@ -82,4 +93,4 @@
   - **Bounded recovery:** With all sources failed, the error stays on screen and the app tries again silently after 15, 30, 60, 120 and 240s, then stops. Not in the background.
   - **Quick zapping:** Channel steps less than 300ms apart only load the channel on which the user stops.
 - **External M3U (Optional):** Toggleable single M3U URL in Settings. Parse `#EXTINF` (`tvg-name`, `tvg-logo`, `tvg-id`, `group-title`) into an isolated `Harici` category.
-- **EPG (XMLTV):** Stream-parse `.xml` / `.xml.gz` from `epgUrl` using `XmlPullParser` (never load full file into RAM). Persist only the next 24h for active `epgId`s in Room; purge expired entries; refresh silently every 12h; degrade gracefully if unavailable.
+- **EPG (XMLTV):** Stream-parse `.xml` / `.xml.gz` from `epgUrl` using `XmlPullParser` (never load full file into RAM). Persist only the next 24h for active `epgId`s in Room; purge expired entries; refresh silently every 12h; degrade gracefully if unavailable. Up to 6 coming programs of one channel are read for the TV schedule panel, only while it is open.

@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui.tv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
+import com.orderafk.sadetv.ui.ScheduleUi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -61,12 +64,20 @@ private const val LIST_TIMEOUT_MS = 1_000L
 /**
  * Channel list over the running picture, or the search in its place. Choosing a
  * channel in either is left to the caller, who closes both.
+ *
+ * @param scheduleOpen whether the programs of the focused channel are shown beside the list.
+ * @param onShowSchedule asks for the [schedule] of a channel; null once none is shown.
  */
 @Composable
 internal fun ChannelDrawer(
     state: HomeUiState,
     currentId: String?,
     refocus: Int,
+    schedule: ScheduleUi?,
+    scheduleOpen: Boolean,
+    clock: () -> Long,
+    onScheduleOpen: (Boolean) -> Unit,
+    onShowSchedule: (String?) -> Unit,
     onSelectCategory: (String) -> Unit,
     onSelectChannel: (String) -> Unit,
     onClose: () -> Unit,
@@ -91,8 +102,19 @@ internal fun ChannelDrawer(
             currentId = currentId,
             refocus = refocus,
             startOnSearch = startOnSearch,
-            onOpenSearch = { searching = true },
-            onSelectCategory = onSelectCategory,
+            schedule = schedule,
+            scheduleOpen = scheduleOpen,
+            clock = clock,
+            onScheduleOpen = onScheduleOpen,
+            onShowSchedule = onShowSchedule,
+            onOpenSearch = {
+                onScheduleOpen(false)
+                searching = true
+            },
+            onSelectCategory = { id ->
+                onScheduleOpen(false)
+                onSelectCategory(id)
+            },
             onSelectChannel = onSelectChannel,
             onClose = onClose,
         )
@@ -103,7 +125,8 @@ internal fun ChannelDrawer(
  * Opens on the channel that is playing. Focus moves: up from the first row or
  * left from any row goes to the selected tab, down from the tabs goes to the
  * row that was focused last, up from the tabs goes to the search. Moving along
- * the tabs switches the list at once.
+ * the tabs switches the list at once. Right from a row opens its schedule, which
+ * then follows the focus along the rows; left closes it first.
  */
 @Composable
 private fun ChannelBrowser(
@@ -111,6 +134,11 @@ private fun ChannelBrowser(
     currentId: String?,
     refocus: Int,
     startOnSearch: Boolean,
+    schedule: ScheduleUi?,
+    scheduleOpen: Boolean,
+    clock: () -> Long,
+    onScheduleOpen: (Boolean) -> Unit,
+    onShowSchedule: (String?) -> Unit,
     onOpenSearch: () -> Unit,
     onSelectCategory: (String) -> Unit,
     onSelectChannel: (String) -> Unit,
@@ -127,6 +155,7 @@ private fun ChannelBrowser(
     val rowFocus = remember { FocusRequester() }
     // The row that takes the focus next. It carries rowFocus.
     var targetId by remember { mutableStateOf(currentId) }
+    val scheduled = if (scheduleOpen) state.channels.find { it.id == targetId } else null
 
     suspend fun focusTargetRow(): Boolean {
         val channels = latest.channels
@@ -156,6 +185,10 @@ private fun ChannelBrowser(
         if (latest.channels.none { it.id == targetId }) targetId = currentId
         list.scrollToItem((latest.channels.indexOfFirst { it.id == targetId } - 1).coerceAtLeast(0))
     }
+
+    BackHandler(enabled = scheduleOpen) { onScheduleOpen(false) }
+    // The list was refreshed and no longer has the row.
+    LaunchedEffect(scheduleOpen, scheduled == null) { if (scheduleOpen && scheduled == null) onScheduleOpen(false) }
 
     Row(Modifier.fillMaxSize()) {
         TvPanelContent {
@@ -201,6 +234,7 @@ private fun ChannelBrowser(
                     )
                 } else {
                     LazyColumn(
+                        modifier = Modifier.weight(1f),
                         state = list,
                         contentPadding = PaddingValues(horizontal = EdgePadding, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -223,18 +257,38 @@ private fun ChannelBrowser(
                                     }
                                     .onKeyEvent { event ->
                                         val key = event.pressedKey
-                                        val toTabs = key == Key.DirectionLeft ||
-                                            (key == Key.DirectionUp && index == 0)
-                                        // A held button stops at the first row.
-                                        if (toTabs && !event.isRepeat) tabFocus.tryRequestFocus()
-                                        toTabs
+                                        val action: () -> Unit = when {
+                                            key == Key.DirectionRight -> ({ onScheduleOpen(true) })
+                                            key == Key.DirectionLeft && scheduleOpen -> ({ onScheduleOpen(false) })
+                                            key == Key.DirectionLeft || (key == Key.DirectionUp && index == 0) -> ({
+                                                onScheduleOpen(false)
+                                                tabFocus.tryRequestFocus()
+                                            })
+                                            else -> return@onKeyEvent false
+                                        }
+                                        // A held button stops at the first row, and closes only the schedule.
+                                        if (!event.isRepeat) action()
+                                        true
                                     },
                                 onClick = { onSelectChannel(channel.id) },
                             )
                         }
                     }
+                    TvLine(
+                        text = stringResource(R.string.tv_schedule_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
                 }
             }
+        }
+        if (scheduled != null) {
+            DisposableEffect(scheduled.id) {
+                onShowSchedule(scheduled.id)
+                onDispose { onShowSchedule(null) }
+            }
+            val now by rememberMinuteClock(clock)
+            SchedulePanel(scheduled, schedule, now, onClose = { onScheduleOpen(false) })
         }
         Box(Modifier.weight(1f).fillMaxHeight().onTap { onClose() })
     }

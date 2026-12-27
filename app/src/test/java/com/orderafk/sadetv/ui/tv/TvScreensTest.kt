@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -24,8 +25,10 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -38,6 +41,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.data.channels.Channel
 import com.orderafk.sadetv.data.settings.AspectMode
@@ -54,6 +58,8 @@ import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
 import com.orderafk.sadetv.ui.MUTED_BADGE_TAG
 import com.orderafk.sadetv.ui.PlayerUiState
+import com.orderafk.sadetv.ui.ProgramUi
+import com.orderafk.sadetv.ui.ScheduleUi
 import com.orderafk.sadetv.ui.SettingsActions
 import com.orderafk.sadetv.ui.SettingsUiState
 import com.orderafk.sadetv.ui.onEmptyActivity
@@ -62,6 +68,7 @@ import com.orderafk.sadetv.ui.useRemote
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -99,7 +106,15 @@ class TvScreensTest {
     private var favorites by mutableStateOf(emptySet<String>())
     private var newsEmpty by mutableStateOf(false)
     private var settings by mutableStateOf(SettingsUiState(uiMode = UiMode.TV, remoteConfigUrl = "https://a.example/c.json"))
-    private var now = START
+    private var now = START + 30 * MINUTE
+
+    /** The channel whose schedule the screen asks for, and the answer to it. */
+    private var scheduleFor by mutableStateOf<String?>(null)
+    private var programs: (String) -> List<ProgramUi> = { id ->
+        List(2) { ProgramUi("Akış $id ${it + 1}", START + it * 60 * MINUTE, START + (it + 1) * 60 * MINUTE) }
+    }
+    private var scheduleOverride by mutableStateOf<ScheduleUi?>(null)
+    private var fontScale by mutableStateOf(1f)
 
     /** Changes the channel on air, e.g. to give it program times. */
     private var onAir: ChannelUi.() -> ChannelUi = { this }
@@ -281,6 +296,147 @@ class TvScreensTest {
         compose.waitForIdle()
         press(Key.DirectionDown)
         focused("Haber 0").assertIsDisplayed()
+    }
+
+    // ------------------------------------------------------------ Schedule
+
+    @Test
+    fun schedule_opensWithRightAndFollowsTheFocus() {
+        showPlayer()
+        press(Key.DirectionLeft)
+        panel().assertDoesNotExist()
+        compose.onNodeWithText("Sağ ok: Yayın akışı").assertIsDisplayed()
+        press(Key.DirectionRight)
+        focused("Ulusal 12")
+        inPanel("Ulusal 12").assertIsDisplayed()
+        inPanel("Akış u12 1").assertIsDisplayed()
+        inPanel(programTime(START)).assertIsDisplayed()
+        progress().assertRangeInfoEquals(ProgressBarRangeInfo(0.5f, 0f..1f))
+        press(Key.DirectionRight) // Nothing more to open.
+        press(Key.DirectionDown)
+        focused("Ulusal 13")
+        inPanel("Akış u13 1").assertIsDisplayed()
+        inPanel("Akış u12 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_leftAndBackCloseOnlyThePanel() {
+        showPlayer()
+        press(Key.DirectionLeft)
+        for (key in listOf(Key.DirectionLeft, Key.Back)) {
+            press(Key.DirectionRight)
+            panel().assertExists()
+            press(key)
+            panel().assertDoesNotExist()
+            focused("Ulusal 12")
+        }
+        assertNull(scheduleFor)
+        press(Key.Back)
+        compose.onNodeWithText("İzleniyor").assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_heldKeysCountOnce() {
+        showPlayer()
+        openPanel()
+        compose.onRoot().performKeyInput {
+            keyDown(Key.DirectionLeft)
+            advanceEventTime(3_000)
+            keyUp(Key.DirectionLeft)
+        }
+        compose.waitForIdle()
+        panel().assertDoesNotExist()
+        focused("Ulusal 12") // Not on to the tabs.
+    }
+
+    @Test
+    fun schedule_leavingTheRowsClosesIt() {
+        current = "u0"
+        showPlayer()
+        openPanel()
+        press(Key.DirectionUp)
+        focusedTab("Ulusal")
+        panel().assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_okPlaysAndTheDrawerReopensWithoutIt() {
+        showPlayer()
+        openPanel()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        assertEquals("zap u13", events.last())
+        panel().assertDoesNotExist()
+        press(Key.DirectionLeft)
+        focused("Ulusal 13")
+        panel().assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_withoutProgramsSaysSo_butNotWhileLoading() {
+        programs = { emptyList() }
+        showPlayer()
+        openPanel()
+        inPanel("Yayın akışı bilgisi yok").assertIsDisplayed()
+        scheduleOverride = ScheduleUi("u3", listOf(ProgramUi("Başka kanal", START, START + 60 * MINUTE)))
+        compose.waitForIdle()
+        inPanel("Başka kanal").assertDoesNotExist()
+        inPanel("Yayın akışı bilgisi yok").assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_gapInTheFeedMarksNothingAsCurrent() {
+        programs = { listOf(ProgramUi("Sonraki program", START + 45 * MINUTE, START + 90 * MINUTE)) }
+        showPlayer()
+        openPanel()
+        inPanel("Sonraki program").assertIsDisplayed()
+        progress().assertDoesNotExist()
+    }
+
+    @Test
+    fun schedule_emptiedListClosesIt() {
+        current = "h0"
+        category = "haber"
+        showPlayer()
+        openPanel()
+        newsEmpty = true
+        compose.waitForIdle()
+        panel().assertDoesNotExist()
+        press(Key.DirectionDown)
+        focusedTab("Haber")
+    }
+
+    @Test
+    fun schedule_hidesTheStatusCardUntilItCloses() {
+        showPlayer()
+        openPanel()
+        playback = PlaybackState.Failed(channel("u12"), FailureReason.OFFLINE, listOf(PlaybackAction.RETRY))
+        compose.waitForIdle()
+        compose.onNodeWithText("Tekrar Dene").assertDoesNotExist()
+        press(Key.Back)
+        compose.onNodeWithText("Tekrar Dene").assertExists()
+        press(Key.Back)
+        focused("Tekrar Dene")
+    }
+
+    @Test
+    fun schedule_longTitlesAndLargeFontKeepTimesAndHint() {
+        fontScale = 1.3f // Player() is wrapped in LocalDensity with this scale; default 1f.
+        programs = { List(6) { i -> ProgramUi("Çok uzun bir program adı ".repeat(8), START + i * 60 * MINUTE, START + (i + 1) * 60 * MINUTE) } }
+        showPlayer()
+        openPanel()
+        inPanel(programTime(START)).assertIsDisplayed()
+        inPanel("Sol ok: Kapat").assertIsDisplayed()
+    }
+
+    @Test
+    fun schedule_aFingerClosesIt() {
+        showPlayer()
+        openPanel()
+        panel().performTouchInput { click(center) }
+        compose.waitForIdle()
+        panel().assertDoesNotExist()
+        compose.onNodeWithText("İzleniyor").assertIsDisplayed()
     }
 
     // -------------------------------------------------------------- Search
@@ -808,7 +964,8 @@ class TvScreensTest {
         if (remote) useRemote()
         compose.setContent {
             CompositionLocalProvider(LocalInputModeManager provides (inputMode ?: LocalInputModeManager.current)) {
-                Player()
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) { Player() }
             }
         }
         compose.waitForIdle()
@@ -830,6 +987,7 @@ class TvScreensTest {
                     QualityPolicy.TV, muted,
                 ),
                 home = HomeUiState(false, CATEGORIES, category, visible, all),
+                schedule = scheduleOverride ?: scheduleFor?.let { ScheduleUi(it, programs(it)) },
                 themeMode = theme,
                 actions = playerActions,
                 video = { },
@@ -881,6 +1039,7 @@ class TvScreensTest {
             events += "drawer"
             category = if (current.startsWith("u")) "ulusal" else "haber"
         }
+        override fun onShowSchedule(channelId: String?) { scheduleFor = channelId }
         override fun onThemeMode(mode: ThemeMode) {
             events += "theme $mode"
             theme = mode
@@ -974,6 +1133,12 @@ class TvScreensTest {
     private fun infoBar() = compose.onNodeWithTag(INFO_BAR_TAG)
 
     private fun progress() = compose.onNodeWithTag(PROGRAM_PROGRESS_TAG)
+
+    private fun panel() = compose.onNodeWithTag(SCHEDULE_PANEL_TAG)
+
+    private fun inPanel(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag(SCHEDULE_PANEL_TAG)))
+
+    private fun openPanel() { press(Key.DirectionLeft); press(Key.DirectionRight) }
 
     private fun tapVideo(xFraction: Float) {
         compose.onRoot().performTouchInput { click(Offset(width * xFraction, height * 0.45f)) }
