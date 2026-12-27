@@ -41,8 +41,8 @@ scripts/sync-channels.sh
 ```
 
 Commit the change, raise `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`, then push
-the matching tag (`versionName` 1.4.1 is tag `v1.4.1`) or start the workflow by hand with that tag.
-The release holds `Etona-v1.4.1.apk` and its `.sha256`.
+the matching tag (`versionName` 1.4.2 is tag `v1.4.2`) or start the workflow by hand with that tag.
+The release holds `Etona-v1.4.2.apk` and its `.sha256`.
 
 ## 2. Before testing
 
