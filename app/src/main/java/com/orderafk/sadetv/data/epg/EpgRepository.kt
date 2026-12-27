@@ -67,6 +67,10 @@ class EpgRepository(
             }
         }
 
+    /** The next [SCHEDULE_SIZE] programs of one channel that have not ended at [nowMillis]. */
+    fun observeSchedule(epgId: String, nowMillis: Long): Flow<List<EpgProgram>> =
+        dao.observeSchedule(epgId, nowMillis, SCHEDULE_SIZE)
+
     /**
      * Prunes expired programs, then refreshes at most once every 12 hours.
      * Never throws (except for cancellation): EPG is optional.
@@ -137,6 +141,7 @@ class EpgRepository(
     companion object {
         const val WINDOW_MILLIS = 24L * 60 * 60 * 1000
         const val REFRESH_INTERVAL_MILLIS = 12L * 60 * 60 * 1000
+        const val SCHEDULE_SIZE = 6
         private const val CALL_TIMEOUT_MINUTES = 5L
         private const val MAX_DOWNLOAD_BYTES = 150L * 1024 * 1024
     }

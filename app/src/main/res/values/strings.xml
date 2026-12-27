@@ -12,6 +12,8 @@
     <string name="open_channel">Kanalı aç</string>
     <string name="is_favorite">Favori kanal</string>
     <string name="favorites_empty">Henüz favori kanalınız yok.\nBir kanalı açıp yıldız düğmesine basın.</string>
+    <string name="schedule">Yayın akışı</string>
+    <string name="schedule_empty">Yayın akışı bilgisi yok</string>
     <string name="tv_favorites_empty">Henüz favori kanalınız yok.\nBir kanalı izlerken sağ oka basıp “Favorilere ekle”yi seçin.</string>
     <string name="category_empty">Bu bölümde kanal yok.</string>
     <string name="use_dark_theme">Koyu görünüme geç</string>
@@ -85,6 +87,8 @@
     <!-- TV -->
     <string name="quick_menu">Menü</string>
     <string name="tv_key_hint" tools:ignore="Typos">OK: Kanal Listesi   •   Sağ ok: Menü</string>
+    <string name="tv_schedule_hint" tools:ignore="Typos">Sağ ok: Yayın akışı</string>
+    <string name="tv_schedule_close" tools:ignore="Typos">Sol ok: Kapat</string>
     <string name="tv_exit_hint">Çıkmak için tekrar Geri tuşuna basın</string>
     <string name="tv_watching">İzleniyor</string>
     <string name="tv_edit_address">Adresi Değiştir</string>

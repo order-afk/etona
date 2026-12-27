@@ -362,6 +362,44 @@ class MainViewModelTest {
         assertEquals(listOf("a", "c"), shown())
     }
 
+    // ------------------------------------------------------------ Schedule
+
+    private fun titles() = model.schedule.value?.programs?.map { it.title }
+
+    @Test
+    fun schedule_followsTheChannelAndTheClock() {
+        val epg = server.text(
+            "/epg.xml",
+            "<tv>" + program("epg.a", 0, 1, "Haberler") + program("epg.a", 1, 2, "Dizi") + program("epg.c", 0, 2, "Spor") + "</tv>",
+        )
+        start(config(epgUrl = epg))
+        await("programs") { ui("a").now == "Haberler" }
+        assertNull("nobody asked", model.schedule.value)
+
+        model.showSchedule("a")
+        await("schedule of a") { model.schedule.value?.channelId == "a" && titles() == listOf("Haberler", "Dizi") }
+        model.showSchedule("b") // Has no epgId.
+        model.showSchedule("c")
+        await("schedule of c") { model.schedule.value?.channelId == "c" && titles() == listOf("Spor") }
+        model.showSchedule("b")
+        await("no programs") { model.schedule.value == ScheduleUi("b", emptyList()) }
+
+        model.showSchedule("a")
+        now += 60 * 60_000
+        await("next hour", timeoutMs = 70_000, stepMs = 500) { titles() == listOf("Dizi") }
+        model.showSchedule(null)
+        await("closed") { model.schedule.value == null }
+    }
+
+    @Test
+    fun schedule_brokenDatabaseIsEmpty() {
+        database.openHelper.writableDatabase.execSQL("DROP TABLE programs")
+        start()
+        model.showSchedule("a")
+        await("empty") { model.schedule.value == ScheduleUi("a", emptyList()) }
+        assertEquals(listOf("a", "c"), shown())
+    }
+
     // ------------------------------------------------------------ Playback
 
     @Test
@@ -669,7 +707,7 @@ class MainViewModelTest {
             computeDispatcher = Dispatchers.Main,
         )
         viewModels.put("main", model)
-        for (flow in listOf(model.home, model.player, model.settings)) scope.launch { flow.collect { } }
+        for (flow in listOf(model.home, model.player, model.settings, model.schedule)) scope.launch { flow.collect { } }
         // The bundled list is shown first and has other channel ids.
         await("list") { model.home.value.channels.any { (it.id == "bundled") == (remote == null) } }
     }

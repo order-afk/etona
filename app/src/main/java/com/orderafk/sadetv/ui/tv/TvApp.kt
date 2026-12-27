@@ -23,6 +23,7 @@ fun TvApp(viewModel: MainViewModel, controller: SadePlayerController, onExit: ()
     val app by viewModel.app.collectAsStateWithLifecycle()
     val player by viewModel.player.collectAsStateWithLifecycle()
     val home by viewModel.home.collectAsStateWithLifecycle()
+    val schedule by viewModel.schedule.collectAsStateWithLifecycle()
     val exit by rememberUpdatedState(onExit)
     val actions = remember(viewModel) {
         ViewModelTvActions(viewModel) {
@@ -37,6 +38,7 @@ fun TvApp(viewModel: MainViewModel, controller: SadePlayerController, onExit: ()
     TvPlayerScreen(
         state = player,
         home = home,
+        schedule = schedule,
         themeMode = app?.themeMode ?: ThemeMode.SYSTEM,
         actions = actions,
         video = { PlayerHost(controller, Modifier.fillMaxSize(), player.aspectMode) },
@@ -65,5 +67,6 @@ private class ViewModelTvActions(
     override fun onResume() = viewModel.resume()
     override fun onSelectCategory(categoryId: String) = viewModel.selectCategory(categoryId)
     override fun onOpenDrawer() = viewModel.selectPlayingCategory()
+    override fun onShowSchedule(channelId: String?) = viewModel.showSchedule(channelId)
     override fun onThemeMode(mode: ThemeMode) = viewModel.setThemeMode(mode)
 }

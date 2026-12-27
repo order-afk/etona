@@ -79,6 +79,20 @@ class EpgRepositoryTest {
     }
 
     @Test
+    fun schedule_listsTheNextSixThatHaveNotEnded() = runBlocking {
+        enqueue(
+            *Array(9) { program("a", it, it + 1, "A$it") },
+            program("b", 2, 3, "B later"),
+        )
+        refresh(setOf("a", "b"))
+        fun titles(id: String, at: Long) = runBlocking { repository.observeSchedule(id, at).first().map { it.title } }
+        assertEquals(listOf("A0", "A1", "A2", "A3", "A4", "A5"), titles("a", now))
+        assertEquals("A0 ends exactly now", listOf("A1", "A2", "A3", "A4", "A5", "A6"), titles("a", now + HOUR))
+        assertEquals("nothing on air", listOf("B later"), titles("b", now))
+        assertEquals(emptyList<String>(), titles("unknown", now))
+    }
+
+    @Test
     fun expiredPrograms_arePrunedEvenWhenThrottledOrUnconfigured() = runBlocking {
         enqueue(program("a", 0, 1, "First"), program("a", 1, 2, "Second"), program("a", 2, 3, "Third"))
         refresh()

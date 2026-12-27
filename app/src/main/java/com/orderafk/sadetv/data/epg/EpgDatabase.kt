@@ -60,6 +60,10 @@ interface EpgDao {
     )
     fun observeNowAndNext(nowMillis: Long): Flow<List<EpgProgram>>
 
+    /** The first [limit] programs of one channel that have not ended, whether or not one is on air. */
+    @Query("SELECT * FROM programs WHERE epgId = :epgId AND stopMillis > :nowMillis ORDER BY startMillis LIMIT :limit")
+    fun observeSchedule(epgId: String, nowMillis: Long, limit: Int): Flow<List<EpgProgram>>
+
     @Query("SELECT * FROM refresh_state WHERE id = 0")
     suspend fun getRefreshState(): EpgRefreshState?
 

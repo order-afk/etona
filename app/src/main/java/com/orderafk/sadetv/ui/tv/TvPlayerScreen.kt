@@ -58,6 +58,7 @@ import com.orderafk.sadetv.ui.HomeUiState
 import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
+import com.orderafk.sadetv.ui.ScheduleUi
 import kotlinx.coroutines.delay
 
 /** What lies over the picture. At most one at a time. */
@@ -76,6 +77,9 @@ internal interface TvPlayerActions : PlayerActions {
 
     /** The drawer is about to open: show the tab of the channel on air. */
     fun onOpenDrawer()
+
+    /** The channel whose next programs are on screen beside the drawer; null when none are. */
+    fun onShowSchedule(channelId: String?)
     fun onThemeMode(mode: ThemeMode)
 }
 
@@ -87,6 +91,7 @@ private const val EXIT_CONFIRM_MS = 2_000L
  * itself holds the focus and handles the keys; every overlay takes the focus
  * and returns it when it closes.
  *
+ * @param schedule the answer to [TvPlayerActions.onShowSchedule].
  * @param video the video surface, drawn below everything else.
  * @param settings drawn over everything; call the parameter to close it. The number
  *   changes whenever the settings must take the focus back.
@@ -96,6 +101,7 @@ private const val EXIT_CONFIRM_MS = 2_000L
 internal fun TvPlayerScreen(
     state: PlayerUiState,
     home: HomeUiState,
+    schedule: ScheduleUi?,
     themeMode: ThemeMode,
     actions: TvPlayerActions,
     video: @Composable () -> Unit,
@@ -103,6 +109,7 @@ internal fun TvPlayerScreen(
     clock: () -> Long = System::currentTimeMillis,
 ) {
     var overlay by rememberSaveable { mutableStateOf(TvOverlay.NONE) }
+    var scheduleOpen by remember { mutableStateOf(false) }
     var infoVisible by rememberSaveable { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
     var exitArmed by remember { mutableStateOf(false) }
@@ -121,6 +128,7 @@ internal fun TvPlayerScreen(
 
     fun openDrawer() {
         actions.onOpenDrawer()
+        scheduleOpen = false
         overlay = TvOverlay.DRAWER
     }
 
@@ -210,20 +218,23 @@ internal fun TvPlayerScreen(
                 modifier = Modifier.align(Alignment.TopEnd).padding(32.dp),
             )
         }
-        StatusCard(
-            playback = playback,
-            enabled = overlay == TvOverlay.NONE,
-            rootFocused = rootFocused,
-            // Centered in the part of the screen that no panel covers.
-            modifier = Modifier.padding(
-                start = if (overlay == TvOverlay.DRAWER) DrawerWidth else 0.dp,
-                end = if (overlay == TvOverlay.MENU) QuickMenuWidth else 0.dp,
-            ),
-            onAction = actions::onPlaybackAction,
-            onLeft = ::openDrawer,
-            onRight = { overlay = TvOverlay.MENU },
-            onLeaving = { rootFocus.tryRequestFocus() },
-        )
+        // Beside the schedule only a strip of it would be visible.
+        if (overlay != TvOverlay.DRAWER || !scheduleOpen) {
+            StatusCard(
+                playback = playback,
+                enabled = overlay == TvOverlay.NONE,
+                rootFocused = rootFocused,
+                // Centered in the part of the screen that no panel covers.
+                modifier = Modifier.padding(
+                    start = if (overlay == TvOverlay.DRAWER) DrawerWidth else 0.dp,
+                    end = if (overlay == TvOverlay.MENU) QuickMenuWidth else 0.dp,
+                ),
+                onAction = actions::onPlaybackAction,
+                onLeft = ::openDrawer,
+                onRight = { overlay = TvOverlay.MENU },
+                onLeaving = { rootFocus.tryRequestFocus() },
+            )
+        }
         if (exitArmed) ExitHint()
 
         val close = { overlay = TvOverlay.NONE }
@@ -233,6 +244,11 @@ internal fun TvPlayerScreen(
                 state = home,
                 currentId = state.channel?.id,
                 refocus = refocus,
+                schedule = schedule,
+                scheduleOpen = scheduleOpen,
+                clock = clock,
+                onScheduleOpen = { scheduleOpen = it },
+                onShowSchedule = actions::onShowSchedule,
                 onSelectCategory = actions::onSelectCategory,
                 onSelectChannel = { id ->
                     close()

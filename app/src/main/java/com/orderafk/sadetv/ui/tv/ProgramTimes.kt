@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -45,14 +44,14 @@ internal fun rememberMinuteClock(clock: () -> Long): State<Long> = produceState(
 }
 
 /**
- * How much of a program is over. The colors of text and borders, as the accent
- * color belongs to the focus. The two are close to each other, so the elapsed
- * part is also thicker than the rest.
+ * How much of a program is over. The colors of plain text and borders, also on a
+ * filled row, whose own text color is close to that of the focus border. The two
+ * are close to each other, so the elapsed part is also thicker than the rest.
  */
 @Composable
 internal fun ProgramProgress(start: Long, stop: Long, now: Long, modifier: Modifier = Modifier) {
     val fraction = programFraction(start, stop, now)
-    val elapsed = LocalContentColor.current
+    val elapsed = MaterialTheme.colorScheme.onSurface
     val track = MaterialTheme.colorScheme.borderVariant
     Canvas(modifier.testTag(PROGRAM_PROGRESS_TAG).progressSemantics(fraction).height(ElapsedHeight)) {
         val trackHeight = TrackHeight.toPx()
