@@ -42,8 +42,8 @@ android {
     }
 
     androidResources {
-        // Turkish-only UI: drop the unused translations bundled in libraries.
-        localeFilters += listOf("tr")
+        // Turkish and English UI: drop the unused translations bundled in libraries.
+        localeFilters += listOf("tr", "en")
     }
 
     signingConfigs {

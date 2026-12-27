@@ -37,6 +37,7 @@
 - Set `android.hardware.touchscreen` and `android.software.leanback` to `required="false"`.
 - **Auto-detect:** Default to TV UI if `UI_MODE_TYPE_TELEVISION` or `FEATURE_LEANBACK`; otherwise Touch UI.
 - **Manual Override:** Settings → `Arayüz Modu` (`Otomatik` / `Tablet ve Telefon` / `TV Box`).
+- **Icon:** an old wooden television with a lace cloth, one vector drawing for launcher, TV banner and README. The themed icon has a drawable of its own with real holes, because the system colors it in one tone.
 
 ### 4.1 Touch UI (`ui/touch` — Phone & Tablet)
 - Launches directly to channel grid (`Favoriler` or category tabs: `Ulusal`, `Haber`, `Spor`, `Belgesel & Yaşam`, `Çocuk`, optional `Harici`).
@@ -67,7 +68,7 @@
   - `DPAD_RIGHT`: Open right **Quick Menu** (`Duraklat`/`Oynat`, `Ses açık`/`Ses kapalı`, `Kalite`, `Görüntü`, `Favori`, `Tema`, `Ayarlar`).
   - `MEDIA_PLAY_PAUSE` / `MEDIA_PLAY` / `MEDIA_PAUSE` / `VOLUME_MUTE` (on remotes that have them): pause, resume and mute, also while an overlay is open.
   - `BACK`: Close open drawer/menu; when closed, require double-Back within 2s (`Çıkmak için tekrar Geri tuşuna basın`).
-- **Info bar times:** `20.00 ▬▬▬▬──── 21.45` on a line of its own between `Şu an` and `Sonra`: `HH.mm`, 24 hours, in the device's time zone. The progress is worked out when the bar appears, then once a minute. Without a current program in the feed the line is left out.
+- **Info bar times:** `20.00 ▬▬▬▬──── 21.45` on a line of its own between `Şu an` and `Sonra`: `HH.mm` (`HH:mm` in English), 24 hours, in the device's time zone. The progress is worked out when the bar appears, then once a minute. Without a current program in the feed the line is left out.
 - **Drawer Focus:** High-contrast `3dp` focus border + `1.04f` scale; rows show logo, `20sp` bold name, current & next program.
 - **Schedule panel:** `340dp` beside the `460dp` drawer, so `160dp` of the picture stay visible: channel name, `Yayın akışı`, up to 6 programs that have not ended (start time, title on at most two lines) and `Sol ok: Kapat`. The current program is filled and shows its progress. It follows the focused row, never takes the focus itself and never shows the programs of another channel. Without data: `Yayın akışı bilgisi yok`. While it is open, the status card is not drawn. A fixed line below the list, `Sağ ok: Yayın akışı`, tells of it. The drawer always opens without it; a tap on it closes it. Keys while a channel row has the focus (a held key counts once):
 
@@ -83,14 +84,15 @@
 - **Search:** `Ara` at the top of the drawer opens a two-column panel: 6-column keypad (`A–Z`, `0–9`, `Boşluk`, `Sil`, `Temizle`) and live results. Never opens the system keyboard. `DPAD_RIGHT` at the keypad's edge goes to the first result, `DPAD_LEFT` back to the keypad; `BACK` clears the text, then returns to the drawer.
 
 ### 4.3 Shared
+- **Language:** Settings → `Dil / Language`, the first section of both UIs: `Cihazın dili`, `Türkçe`, `English`. The last two are always named in their own language. Whoever updates from a version without this setting keeps Turkish; a new installation follows the device: English on an English device, Turkish on every other. A change applies at once, without a new activity and without touching playback. Channel and program names are never translated. Category names come from the channel list in Turkish; in English the app has its own for `ulusal`, `haber`, `spor`, `belgesel` and `cocuk`, and shows any other as in the list. `Varsayılanlara Sıfırla` keeps the language.
 - **Search matching:** Ignores case, Turkish accents (`ı/İ`, `ç`, `ğ`, `ö`, `ş`, `ü`), spaces and punctuation, across all categories. Names that start with the query come first, then other names, then channels found only by one of their optional `aliases` in `channels.json`.
 - **Görüntü (picture shape):** `Sığdır` (fit, default), `Doldur` (zoom) or `Esnet` (fill). On TV one press cycles through them in this order; touch picks one in the panel `Görüntü ve kalite`. One stored choice for both UIs.
 - **Pause:** Stops the player completely (no buffer, traffic, fallback or recovery timers) until the user resumes, also across a visit to another app. Resuming loads the channel anew at the live edge.
 - **Mute:** ExoPlayer volume only, never the device volume. Kept across channels until the process ends, not stored. A small `Ses kapalı` badge shows it while no controls are on screen.
 
-## 5. Accessibility, Theme & Turkish Copy
+## 5. Accessibility, Theme & Copy
 - High-contrast Light & Dark palettes (WCAG AAA target) + System follow.
-- All user-facing UI strings must be plain, elderly-friendly **Turkish**. Never expose raw HTTP/ExoPlayer error codes:
+- All user-facing UI strings must be plain, elderly-friendly **Turkish** (`values`, quoted in this document) and equally plain **English** (`values-en`), with the same keys and placeholders. Texts of a dialog are read outside of it: its window starts again from the language of the device. Never expose raw HTTP/ExoPlayer error codes:
   - Retrying fallback: `"Yayın bağlanıyor, yedek kaynak deneniyor..."`
   - All streams failed: `"Bu kanal şu an yanıt vermiyor."` + large `"Tekrar Dene"` & `"Sonraki Kanal"` buttons.
   - Offline: `"İnternet bağlantısı yok. Wi-Fi bağlantınızı kontrol edin."`

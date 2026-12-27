@@ -52,6 +52,7 @@ import androidx.tv.material3.Text
 import com.orderafk.sadetv.R
 import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ExternalStatus
+import com.orderafk.sadetv.ui.LANGUAGE_OPTIONS
 import com.orderafk.sadetv.ui.RefreshStatus
 import com.orderafk.sadetv.ui.SettingsActions
 import com.orderafk.sadetv.ui.SettingsUiState
@@ -158,8 +159,11 @@ private fun MainPage(
         )
     }
 
+    SectionTitle(R.string.language)
+    ChoiceRow(LANGUAGE_OPTIONS, state.language, focus.takeIf { entry == SettingsPage.MAIN }, actions::onLanguage)
+
     SectionTitle(R.string.theme)
-    ChoiceRow(THEME_OPTIONS, state.themeMode, focus.takeIf { entry == SettingsPage.MAIN }, actions::onThemeMode)
+    ChoiceRow(THEME_OPTIONS, state.themeMode, null, actions::onThemeMode)
 
     SectionTitle(R.string.ui_mode)
     Text(stringResource(R.string.ui_mode_hint), style = MaterialTheme.typography.bodyMedium)

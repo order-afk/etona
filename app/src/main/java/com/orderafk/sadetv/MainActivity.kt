@@ -1,5 +1,6 @@
 package com.orderafk.sadetv
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.orderafk.sadetv.player.PlaybackMode
+import com.orderafk.sadetv.ui.LocalizedContent
 import com.orderafk.sadetv.ui.MainViewModel
 import com.orderafk.sadetv.ui.isTelevision
 import com.orderafk.sadetv.ui.theme.SadeTvTheme
@@ -35,7 +37,7 @@ class MainActivity : ComponentActivity() {
                     preferences = app.data.userPreferences,
                     controller = app.playerController,
                     isTelevision = app.isTelevision(),
-                    externalCategoryName = app.getString(R.string.category_external),
+                    isUpdate = app.isUpdate(),
                     connectivity = app.network.connectivity,
                     touchPolicy = app.touchPolicy,
                 )
@@ -61,14 +63,20 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
 
-            when (state.mode) {
-                PlaybackMode.TOUCH -> SadeTvTheme(state.themeMode) {
-                    TouchApp(viewModel, app.playerController, isDark)
-                }
-                PlaybackMode.TV -> SadeTvTvTheme(state.themeMode) {
-                    TvApp(viewModel, app.playerController, onExit = ::finish)
+            LocalizedContent(state.language) {
+                when (state.mode) {
+                    PlaybackMode.TOUCH -> SadeTvTheme(state.themeMode) {
+                        TouchApp(viewModel, app.playerController, isDark)
+                    }
+                    PlaybackMode.TV -> SadeTvTvTheme(state.themeMode) {
+                        TvApp(viewModel, app.playerController, onExit = ::finish)
+                    }
                 }
             }
         }
     }
 }
+
+/** Whether an older version was here before, whose user knows the app in Turkish. */
+private fun Context.isUpdate(): Boolean =
+    packageManager.getPackageInfo(packageName, 0).run { firstInstallTime != lastUpdateTime }

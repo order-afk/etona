@@ -93,6 +93,11 @@ adb -s DEVICE uninstall com.orderafk.sadetv
 
 - [ ] Installs and starts with no message about Google services.
 - [ ] Shows the tablet screen, not the TV screen. All category buttons can be reached.
+- [ ] The icon on the home screen is the wooden television with the lace cloth, complete in the shape the device cuts it to.
+- [ ] After an update from 1.4.1 or older the app is still in Turkish, whatever the language of the device. After a new
+      installation it is in English on an English device, otherwise in Turkish.
+- [ ] Ayarlar > `Dil / Language` > "English": every screen, message and category is in English at once, channel and program
+      names stay. Also the question of "Reset to Defaults". Back to "Türkçe" in the same place.
 - [ ] A channel starts, picture and sound stay in sync for 10 minutes.
 - [ ] One tap on the picture shows the controls. Previous, next, the channel panel on the right, and the star
       and the gear at the top right all work.
@@ -133,6 +138,8 @@ The T8 stays at 720p on purpose. A Full HD phone or a tablet with 3 GB RAM or mo
       after pulling the power plug.
 - [ ] Up / CH+ next and down / CH- previous channel. The bar at the bottom goes away after 4 seconds.
 - [ ] The bar shows start and end of the program; the times match the broadcaster's schedule.
+- [ ] Ayarlar > `Dil / Language` > "English" while a channel plays: picture and sound go on without a break, and the focus
+      stays on the button. Times read "20:00" in English, "20.00" in Turkish.
 - [ ] OK and left open the channel list on the current channel; the picture keeps running.
 - [ ] In the list: left goes to the tabs, down goes back to the channels, **Geri closes it at the first
       press**. The same in the menu and in the settings (did nothing in 1.0.0).

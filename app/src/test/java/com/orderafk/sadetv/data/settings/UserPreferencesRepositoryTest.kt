@@ -136,6 +136,24 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
+    fun language_isSettledOnce_andAReinstallOverItChangesNothing() = runBlocking {
+        assertNull(current().language)
+        repository.settleLanguage(isUpdate = false)
+        assertEquals(AppLanguage.SYSTEM, current().language)
+        repository.settleLanguage(isUpdate = true) // The next version.
+        assertEquals(AppLanguage.SYSTEM, current().language)
+    }
+
+    @Test
+    fun language_staysTurkishForWhoeverUpdates_andSurvivesAReset() = runBlocking {
+        repository.settleLanguage(isUpdate = true)
+        assertEquals(AppLanguage.TURKISH, current().language)
+        repository.setLanguage(AppLanguage.ENGLISH)
+        repository.resetSettings()
+        assertEquals(AppLanguage.ENGLISH, current().language)
+    }
+
+    @Test
     fun aspectMode_cyclesAndSurvivesReopening() = runBlocking {
         assertEquals(AspectMode.FIT, current().aspectMode)
         for (expected in listOf(AspectMode.ZOOM, AspectMode.FILL, AspectMode.FIT, AspectMode.ZOOM, AspectMode.FILL)) {

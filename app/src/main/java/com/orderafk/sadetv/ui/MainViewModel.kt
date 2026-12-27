@@ -6,12 +6,14 @@ import com.orderafk.sadetv.data.channels.Channel
 import com.orderafk.sadetv.data.channels.ChannelConfig
 import com.orderafk.sadetv.data.channels.ChannelRepository
 import com.orderafk.sadetv.data.channels.ConfigSource
+import com.orderafk.sadetv.data.channels.EXTERNAL_CATEGORY_ID
 import com.orderafk.sadetv.data.channels.FAVORITES_CATEGORY_ID
 import com.orderafk.sadetv.data.channels.activeEpgIds
 import com.orderafk.sadetv.data.channels.withExternalChannels
 import com.orderafk.sadetv.data.epg.EpgRepository
 import com.orderafk.sadetv.data.epg.NowAndNext
 import com.orderafk.sadetv.data.m3u.ExternalPlaylistRepository
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -26,6 +28,7 @@ import com.orderafk.sadetv.player.PlaybackState
 import com.orderafk.sadetv.player.QualityPolicy
 import com.orderafk.sadetv.player.SadePlayerController
 import com.orderafk.sadetv.player.qualityFor
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -63,7 +67,8 @@ class MainViewModel(
     private val preferences: UserPreferencesRepository,
     private val controller: SadePlayerController,
     private val isTelevision: Boolean,
-    private val externalCategoryName: String,
+    /** Installed over an older version, not for the first time. */
+    isUpdate: Boolean = false,
     private val connectivity: StateFlow<Connectivity> = MutableStateFlow(Connectivity.ONLINE),
     /** Known shortly after the start; until then the basic one applies. */
     private val touchPolicy: StateFlow<QualityPolicy> = MutableStateFlow(QualityPolicy.TOUCH_BASIC),
@@ -94,12 +99,16 @@ class MainViewModel(
     /** Built-in channels plus the external ones in their own category. */
     private val catalog: StateFlow<ChannelConfig?> =
         combine(channelRepository.state.filterNotNull(), external) { loaded, extra ->
-            loaded.config.withExternalChannels(extra.channels, externalCategoryName)
+            loaded.config.withExternalChannels(extra.channels, EXTERNAL_CATEGORY_ID)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Null until preferences are read, so the wrong theme or UI never flashes up. */
-    val app: StateFlow<AppUiState?> = prefs.filterNotNull()
-        .map { AppUiState(it.themeMode, resolveMode(it.uiMode, isTelevision)) }
+    val app: StateFlow<AppUiState?> = flow {
+        // Storage that cannot be written must not keep the screen blank.
+        try { preferences.settleLanguage(isUpdate) } catch (_: IOException) { }
+        emitAll(preferences.preferences)
+    }
+        .map { AppUiState(it.language ?: AppLanguage.TURKISH, it.themeMode, resolveMode(it.uiMode, isTelevision)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The time, at once and then with every full minute. */
@@ -159,7 +168,7 @@ class MainViewModel(
             HomeUiState(
                 isLoading = false,
                 categories = listOf(CategoryUi(FAVORITES_CATEGORY_ID, null)) +
-                    config.categories.map { CategoryUi(it.id, it.name) },
+                    config.categories.map { CategoryUi(it.id, it.name.takeIf { _ -> it.id != EXTERNAL_CATEGORY_ID }) },
                 selectedCategoryId = category,
                 channels = config.channels.mapNotNull { channel ->
                     models[channel.id]?.takeIf {
@@ -216,6 +225,7 @@ class MainViewModel(
     val settings: StateFlow<SettingsUiState> =
         combine(prefs.filterNotNull(), external, messages) { prefs, external, messages ->
             SettingsUiState(
+                language = prefs.language ?: AppLanguage.TURKISH,
                 themeMode = prefs.themeMode,
                 uiMode = prefs.uiMode,
                 remoteConfigUrl = prefs.remoteConfigUrl,
@@ -378,6 +388,10 @@ class MainViewModel(
     /** The next of the three, for the one button of the TV menu. */
     fun cycleAspectMode() {
         viewModelScope.launch { preferences.cycleAspectMode() }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        viewModelScope.launch { preferences.setLanguage(language) }
     }
 
     fun setThemeMode(mode: ThemeMode) {

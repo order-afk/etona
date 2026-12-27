@@ -4,12 +4,19 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.orderafk.sadetv.R
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
 import com.orderafk.sadetv.data.settings.VideoQuality
 
 // Labels shared by the Touch and TV UIs, so both always offer the same.
+
+internal val LANGUAGE_OPTIONS = listOf(
+    AppLanguage.SYSTEM to R.string.language_system,
+    AppLanguage.TURKISH to R.string.language_turkish,
+    AppLanguage.ENGLISH to R.string.language_english,
+)
 
 internal val THEME_OPTIONS = listOf(
     ThemeMode.LIGHT to R.string.theme_light,

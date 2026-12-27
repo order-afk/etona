@@ -12,6 +12,7 @@ import com.orderafk.sadetv.data.channels.ChannelRepository
 import com.orderafk.sadetv.data.epg.EpgDatabase
 import com.orderafk.sadetv.data.epg.EpgRepository
 import com.orderafk.sadetv.data.m3u.ExternalPlaylistRepository
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -635,7 +636,7 @@ class MainViewModelTest {
 
         model.setExternalM3uEnabled(true)
         await("loaded") { model.settings.value.externalStatus == ExternalStatus.Loaded(2) }
-        await("chip") { model.home.value.categories.last() == CategoryUi("harici", "Harici") }
+        await("chip") { model.home.value.categories.last() == CategoryUi("harici", null) }
         model.selectCategory("harici")
         await("external channels") { model.home.value.channels.map { it.name } == listOf("Dış 1", "Dış 2") }
 
@@ -649,6 +650,16 @@ class MainViewModelTest {
         model.setExternalM3uEnabled(true)
         await("failure reported") { model.settings.value.externalStatus == ExternalStatus.Failed }
         assertEquals(3, model.home.value.categories.size)
+    }
+
+    @Test
+    fun language_followsTheDeviceAtFirst_andStaysTurkishAfterAnUpdate() {
+        start(isUpdate = true)
+        await("update") { model.app.value?.language == AppLanguage.TURKISH }
+        model.setLanguage(AppLanguage.ENGLISH)
+        await("choice") { model.app.value?.language == AppLanguage.ENGLISH && model.settings.value.language == AppLanguage.ENGLISH }
+        start()
+        await("kept") { model.app.value?.language == AppLanguage.ENGLISH }
     }
 
     @Test
@@ -673,7 +684,7 @@ class MainViewModelTest {
     // ------------------------------------------------------------- Helpers
 
     /** Creates a view model as a fresh start of the app would. */
-    private fun start(remote: String? = config(), isTelevision: Boolean = false) {
+    private fun start(remote: String? = config(), isTelevision: Boolean = false, isUpdate: Boolean = false) {
         viewModels.clear()
         remoteConfig = remote
         val remoteUrl = configServer.url("/channels.json").toString()
@@ -699,7 +710,7 @@ class MainViewModelTest {
             preferences = preferences,
             controller = controller,
             isTelevision = isTelevision,
-            externalCategoryName = "Harici",
+            isUpdate = isUpdate,
             connectivity = connectivity,
             touchPolicy = touchPolicy,
             clock = { now },

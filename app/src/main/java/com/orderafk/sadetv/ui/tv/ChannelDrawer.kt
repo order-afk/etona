@@ -49,6 +49,7 @@ import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
 import com.orderafk.sadetv.ui.ScheduleUi
+import com.orderafk.sadetv.ui.categoryLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -329,7 +330,7 @@ private fun CategoryTabs(
                 role = Role.Tab,
             ) {
                 Text(
-                    text = category.name ?: stringResource(R.string.category_favorites),
+                    text = categoryLabel(category),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                 )

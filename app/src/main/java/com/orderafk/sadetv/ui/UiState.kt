@@ -2,6 +2,7 @@ package com.orderafk.sadetv.ui
 
 import androidx.compose.runtime.Immutable
 import com.orderafk.sadetv.data.channels.FAVORITES_CATEGORY_ID
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -12,7 +13,7 @@ import com.orderafk.sadetv.player.QualityPolicy
 
 /** What the root needs to pick a theme and a UI. */
 @Immutable
-data class AppUiState(val themeMode: ThemeMode, val mode: PlaybackMode)
+data class AppUiState(val language: AppLanguage, val themeMode: ThemeMode, val mode: PlaybackMode)
 
 @Immutable
 data class ChannelUi(
@@ -81,6 +82,7 @@ sealed interface ExternalStatus {
 
 @Immutable
 data class SettingsUiState(
+    val language: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val uiMode: UiMode = UiMode.AUTO,
     val remoteConfigUrl: String = "",
