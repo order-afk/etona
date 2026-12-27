@@ -29,6 +29,7 @@ import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.ProgramUi
 import com.orderafk.sadetv.ui.ScheduleUi
+import com.orderafk.sadetv.ui.isTurkish
 
 internal val SchedulePanelWidth = 340.dp
 internal const val SCHEDULE_PANEL_TAG = "schedule_panel"
@@ -105,7 +106,7 @@ private fun ProgramRow(program: ProgramUi, onAir: Boolean, now: Long) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = programTime(program.start),
+                text = programTime(program.start, turkish = isTurkish()),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 softWrap = false,

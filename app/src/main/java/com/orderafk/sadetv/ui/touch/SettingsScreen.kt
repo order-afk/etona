@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.R
 import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ExternalStatus
+import com.orderafk.sadetv.ui.LANGUAGE_OPTIONS
 import com.orderafk.sadetv.ui.RefreshStatus
 import com.orderafk.sadetv.ui.SettingsActions
 import com.orderafk.sadetv.ui.SettingsUiState
@@ -79,6 +80,12 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ChoiceSection(
+                    title = R.string.language,
+                    options = LANGUAGE_OPTIONS,
+                    selected = state.language,
+                    onSelect = actions::onLanguage,
+                )
+                ChoiceSection(
                     title = R.string.theme,
                     options = THEME_OPTIONS,
                     selected = state.themeMode,
@@ -103,20 +110,25 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     }
 
     if (confirmReset) {
+        // Read here: inside the dialog, the language of the device would apply.
+        val title = stringResource(R.string.reset)
+        val question = stringResource(R.string.reset_question)
+        val confirm = stringResource(R.string.reset_confirm)
+        val cancel = stringResource(R.string.cancel)
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             confirmButton = {
                 PrimaryButton(
-                    text = stringResource(R.string.reset_confirm),
+                    text = confirm,
                     onClick = {
                         confirmReset = false
                         actions.onReset()
                     },
                 )
             },
-            dismissButton = { SecondaryButton(stringResource(R.string.cancel), { confirmReset = false }) },
-            title = { Text(stringResource(R.string.reset), style = MaterialTheme.typography.titleLarge) },
-            text = { Text(stringResource(R.string.reset_question), style = MaterialTheme.typography.bodyLarge) },
+            dismissButton = { SecondaryButton(cancel, { confirmReset = false }) },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+            text = { Text(question, style = MaterialTheme.typography.bodyLarge) },
             shape = CardShape,
         )
     }

@@ -1,4 +1,6 @@
-<p align="center"><img src="docs/images/logo.svg" width="112" height="112" alt="Etona simgesi: sarı antenli beyaz bir televizyon"></p>
+<p align="right">Türkçe | <a href="README.en.md">English</a></p>
+
+<p align="center"><img src="docs/images/logo.svg" width="112" height="112" alt="Etona simgesi: üzerinde dantel örtü olan ahşap bir tüplü televizyon"></p>
 
 <h1 align="center">Etona</h1>
 
@@ -121,6 +123,7 @@ o zaman sesi menüden kapatabilirsiniz.
 | **Görüntü** | Sığdır, Doldur veya Esnet. |
 | **Kalite** | Ekrana, belleğe ve internete göre kendisi seçer, isterseniz siz seçersiniz. Televizyonda en çok 1080p, telefon ve tablette en çok 1440p. |
 | **Görünüm** | Açık, koyu veya cihazın ayarı. |
+| **Dil** | Türkçe veya İngilizce. Kanal ve program adları değişmez. |
 | **Kendi listeniz** | Bir M3U adresi eklerseniz kanalları “Harici” bölümünde çıkar. |
 
 ## Kurulum
@@ -185,6 +188,9 @@ basın. Bazı yayıncılar Türkiye dışından izlemeye izin vermez.
 **Televizyonda telefon ekranı, telefonda televizyon ekranı açıldı. Nasıl düzeltirim?**<br>
 Ayarlar'daki **Arayüz Modu** bölümünden **TV Box** veya **Tablet ve Telefon**'u seçin.
 
+**Uygulamanın dilini nasıl değiştiririm?**<br>
+Ayarlar'ın en üstündeki **Dil / Language** bölümünden seçin. Yayın kesilmez.
+
 **Kendi kanal listemi nasıl eklerim?**<br>
 Ayarlar'daki **Harici Kanal Listesi (M3U)** bölümünde **Harici listeyi kullan**'ı açın, altında çıkan alana listenin
 adresini yazıp kaydedin.
@@ -202,10 +208,15 @@ SDK'nın yolu `ANDROID_HOME` değişkeninde olmalıdır.
 |---|---|
 | Hata ayıklama APK'sı | `./gradlew assembleDebug` |
 | Testler, lint, küçültülmüş sürüm APK'sı ve denetimi | `./scripts/qa-gate.sh` |
-| Bu sayfadaki ekran resimleri | `ETONA_IMAGES="$PWD/docs/images" ./gradlew testDebugUnitTest --tests '*ReadmeImages' --rerun` |
 
 `qa-gate.sh`, sürüm APK'sında izinleri, Google servislerinin bulunmadığını, telefon ve TV başlatıcı kayıtlarını ve 4 MiB
 boyut sınırını da denetler. İmza anahtarı yoksa APK imzasız üretilir.
+
+Bu sayfadaki ekran resimleri uygulamanın ekranlarından üretilir. Arayüz değişince yenilemek için:
+
+```bash
+ETONA_IMAGES="$PWD/docs/images" ./gradlew testDebugUnitTest --tests '*ReadmeImages' --rerun
+```
 
 - [SPEC.md](SPEC.md): teknik belirtim (İngilizce)
 - [docs/SIDELOAD_CHECKLIST.md](docs/SIDELOAD_CHECKLIST.md): imzalama, sürüm yayımlama ve cihazda test adımları (İngilizce)

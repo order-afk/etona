@@ -44,6 +44,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.data.channels.Channel
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -56,6 +57,7 @@ import com.orderafk.sadetv.player.PlaybackState
 import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
+import com.orderafk.sadetv.ui.LocalizedContent
 import com.orderafk.sadetv.ui.MUTED_BADGE_TAG
 import com.orderafk.sadetv.ui.PlayerUiState
 import com.orderafk.sadetv.ui.ProgramUi
@@ -106,6 +108,7 @@ class TvScreensTest {
     private var favorites by mutableStateOf(emptySet<String>())
     private var newsEmpty by mutableStateOf(false)
     private var settings by mutableStateOf(SettingsUiState(uiMode = UiMode.TV, remoteConfigUrl = "https://a.example/c.json"))
+    private var language by mutableStateOf(AppLanguage.TURKISH)
     private var now = START + 30 * MINUTE
 
     /** The channel whose schedule the screen asks for, and the answer to it. */
@@ -909,8 +912,10 @@ class TvScreensTest {
     fun settings_reachEveryOptionWithTheRemote() {
         settings = settings.copy(externalM3uEnabled = true)
         openSettings()
-        focused("✓ Koyu")
-        press(Key.DirectionLeft)
+        pressUntilFocused(Key.DirectionRight, "English")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        pressUntilFocused(Key.DirectionLeft, "Açık")
         press(Key.DirectionCenter)
         press(Key.DirectionDown)
         press(Key.DirectionDown)
@@ -922,12 +927,24 @@ class TvScreensTest {
         pressUntilFocused(Key.DirectionUp, "Tablet ve Telefon", "Otomatik", "✓ TV Box")
         pressUntilFocused(Key.DirectionLeft, "Otomatik")
         press(Key.DirectionCenter)
-        assertEquals(listOf("theme LIGHT", "refresh", "external false", "mode AUTO"), events)
+        assertEquals(listOf("language ENGLISH", "theme LIGHT", "refresh", "external false", "mode AUTO"), events)
         pressUntilFocused(Key.DirectionUp, "Geri")
         press(Key.DirectionCenter)
         compose.onNodeWithText("Arayüz Modu").assertDoesNotExist()
         press(Key.DirectionUp)
         assertEquals("next", events.last())
+    }
+
+    @Test
+    fun settings_newLanguageAppliesAtOnce_andTheFocusStays() {
+        openSettings()
+        pressUntilFocused(Key.DirectionRight, "English")
+        language = AppLanguage.ENGLISH
+        settings = settings.copy(language = AppLanguage.ENGLISH)
+        compose.waitForIdle()
+        focused("✓ English")
+        compose.onNodeWithText("Interface Mode").assertExists()
+        pressUntilFocused(Key.DirectionUp, "Back")
     }
 
     @Test
@@ -992,7 +1009,9 @@ class TvScreensTest {
         compose.setContent {
             CompositionLocalProvider(LocalInputModeManager provides (inputMode ?: LocalInputModeManager.current)) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) { Player() }
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    LocalizedContent(language) { Player() }
+                }
             }
         }
         compose.waitForIdle()
@@ -1074,6 +1093,7 @@ class TvScreensTest {
     }
 
     private fun settingsActions(onClose: () -> Unit) = object : SettingsActions {
+        override fun onLanguage(language: AppLanguage) { events += "language $language" }
         override fun onThemeMode(mode: ThemeMode) = playerActions.onThemeMode(mode)
         override fun onUiMode(mode: UiMode) { events += "mode $mode" }
         override fun onSaveRemoteUrl(url: String) { events += "remote $url" }
@@ -1090,7 +1110,9 @@ class TvScreensTest {
         compose.onNodeWithText("Ayarlar").performClick()
         if (remote) useRemote() // The taps above switched to finger mode.
         compose.waitForIdle()
-        if (remote && focusedCount("✓ Koyu") == 0) press(Key.DirectionDown)
+        if (!remote) return
+        if (focusedCount("✓ Cihazın dili") == 0) press(Key.DirectionDown)
+        focused("✓ Cihazın dili")
     }
 
     private fun loseFocusToFinger() {

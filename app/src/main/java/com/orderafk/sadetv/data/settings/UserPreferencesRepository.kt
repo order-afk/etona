@@ -25,6 +25,18 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         .map(::toUserPreferences)
         .distinctUntilChanged()
 
+    suspend fun setLanguage(language: AppLanguage) = set(Keys.LANGUAGE, language.name)
+
+    /**
+     * Decides once what applies until the user chooses: whoever updates keeps the Turkish UI,
+     * a new installation follows the device.
+     */
+    suspend fun settleLanguage(isUpdate: Boolean) {
+        dataStore.edit {
+            if (Keys.LANGUAGE !in it) it[Keys.LANGUAGE] = (if (isUpdate) AppLanguage.TURKISH else AppLanguage.SYSTEM).name
+        }
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME_MODE, mode.name)
 
     suspend fun setUiMode(mode: UiMode) = set(Keys.UI_MODE, mode.name)
@@ -79,12 +91,14 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.ASPECT_MODE] = it.aspectMode().next().name }
     }
 
-    /** Restores every setting. Favorites and the last channel are personal data and stay. */
+    /** Restores every setting but the language. Favorites and the last channel are personal data and stay too. */
     suspend fun resetSettings() {
         dataStore.edit { prefs ->
             val favorites = prefs[Keys.FAVORITES]
             val lastChannel = prefs[Keys.LAST_CHANNEL]
+            val language = prefs[Keys.LANGUAGE]
             prefs.clear()
+            language?.let { prefs[Keys.LANGUAGE] = it }
             favorites?.let { prefs[Keys.FAVORITES] = it }
             lastChannel?.let { prefs[Keys.LAST_CHANNEL] = it }
         }
@@ -95,6 +109,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     private fun toUserPreferences(prefs: Preferences) = UserPreferences(
+        language = AppLanguage.entries.named(prefs[Keys.LANGUAGE]),
         themeMode = ThemeMode.entries.named(prefs[Keys.THEME_MODE]) ?: ThemeMode.SYSTEM,
         uiMode = UiMode.entries.named(prefs[Keys.UI_MODE]) ?: UiMode.AUTO,
         customFavorites = prefs[Keys.FAVORITES],
@@ -112,6 +127,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     private fun <E : Enum<E>> List<E>.named(name: String?): E? = firstOrNull { it.name == name }
 
     internal object Keys {
+        val LANGUAGE = stringPreferencesKey("language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val UI_MODE = stringPreferencesKey("ui_mode")
         val FAVORITES = stringSetPreferencesKey("favorites")

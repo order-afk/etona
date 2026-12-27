@@ -13,6 +13,7 @@ class ProgramTimesTest {
     fun time_usesTheZoneAndTwentyFourHours() {
         assertEquals("20.00", programTime(at("2026-12-27T17:00:00Z"), istanbul))
         assertEquals("00.40", programTime(at("2026-12-27T21:40:00Z"), istanbul))
+        assertEquals("20:00", programTime(at("2026-12-27T17:00:00Z"), istanbul, turkish = false))
     }
 
     @Test

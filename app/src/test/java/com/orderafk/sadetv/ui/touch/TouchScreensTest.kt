@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.orderafk.sadetv.data.channels.Channel
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -55,6 +56,7 @@ import com.orderafk.sadetv.player.QualityPolicy
 import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
+import com.orderafk.sadetv.ui.LocalizedContent
 import com.orderafk.sadetv.ui.MUTED_BADGE_TAG
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
@@ -618,7 +620,7 @@ class TouchScreensTest {
     private fun searchField() = compose.onNode(hasSetTextAction())
 
     private fun show(content: @Composable () -> Unit) =
-        compose.setContent { SadeTvTheme(ThemeMode.LIGHT, content = content) }
+        compose.setContent { LocalizedContent(AppLanguage.TURKISH) { SadeTvTheme(ThemeMode.LIGHT, content = content) } }
 
     private fun showHome(state: HomeUiState) = show {
         HomeScreen(
@@ -678,6 +680,7 @@ class TouchScreensTest {
         SettingsScreen(
             state,
             object : SettingsActions {
+                override fun onLanguage(language: AppLanguage) { events += "language $language" }
                 override fun onThemeMode(mode: ThemeMode) { events += "theme $mode" }
                 override fun onUiMode(mode: UiMode) { events += "mode $mode" }
                 override fun onSaveRemoteUrl(url: String) { events += "remote $url" }

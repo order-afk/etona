@@ -6,6 +6,9 @@ import com.orderafk.sadetv.data.channels.ChannelRepository
 /** User-selectable theme (Settings → Tema). */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The language of the UI (Settings → Dil). Channel and program names stay as they are. */
+enum class AppLanguage { SYSTEM, TURKISH, ENGLISH }
+
 /** Manual UI override (Settings → Arayüz Modu). */
 enum class UiMode { AUTO, TOUCH, TV }
 
@@ -42,6 +45,8 @@ enum class AspectMode {
 }
 
 data class UserPreferences(
+    /** Null only until the first start with this setting; see `settleLanguage`. */
+    val language: AppLanguage? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val uiMode: UiMode = UiMode.AUTO,
     /** Null until the user first edits favorites; see [favoriteIds]. */

@@ -59,6 +59,7 @@ import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
 import com.orderafk.sadetv.ui.ScheduleUi
+import com.orderafk.sadetv.ui.isTurkish
 import kotlinx.coroutines.delay
 
 /** What lies over the picture. At most one at a time. */
@@ -315,9 +316,9 @@ private fun BoxScope.InfoBar(channel: ChannelUi, clock: () -> Long) = TvPanelCon
 private fun ProgramTimeLine(start: Long, stop: Long, clock: () -> Long) {
     val now by rememberMinuteClock(clock)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(programTime(start), style = MaterialTheme.typography.bodyMedium)
+        Text(programTime(start, turkish = isTurkish()), style = MaterialTheme.typography.bodyMedium)
         ProgramProgress(start, stop, now, Modifier.weight(1f, fill = false).widthIn(max = 320.dp).fillMaxWidth())
-        Text(programTime(stop), style = MaterialTheme.typography.bodyMedium)
+        Text(programTime(stop, turkish = isTurkish()), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -34,16 +34,16 @@ android {
         applicationId = "app.etona"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.4.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = false
     }
 
     androidResources {
-        // Turkish-only UI: drop the unused translations bundled in libraries.
-        localeFilters += listOf("tr")
+        // Turkish and English UI: drop the unused translations bundled in libraries.
+        localeFilters += listOf("tr", "en")
     }
 
     signingConfigs {

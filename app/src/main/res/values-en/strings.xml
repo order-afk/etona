@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same texts in plain English. Names of channels and programs are never translated. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="loading">Loading, please wait…</string>
+    <string name="category_favorites">Favorites</string>
+    <string name="category_external">External</string>
+    <string name="category_national">National</string>
+    <string name="category_news">News</string>
+    <string name="category_sports">Sports</string>
+    <string name="category_documentary">Documentaries &amp; Lifestyle</string>
+    <string name="category_children">Children</string>
+
+    <!-- Home -->
+    <string name="now_playing">Now: %1$s</string>
+    <string name="next_playing">Next: %1$s</string>
+    <string name="open_channel">Open channel</string>
+    <string name="is_favorite">Favorite channel</string>
+    <string name="favorites_empty">You have no favorite channels yet.\nOpen a channel and press the star button.</string>
+    <string name="schedule">Schedule</string>
+    <string name="schedule_empty">No schedule available</string>
+    <string name="tv_favorites_empty">You have no favorite channels yet.\nWhile watching a channel, press the right arrow and choose “Add to favorites”.</string>
+    <string name="category_empty">There are no channels here.</string>
+    <string name="use_dark_theme">Switch to the dark theme</string>
+    <string name="use_light_theme">Switch to the light theme</string>
+    <string name="settings">Settings</string>
+
+    <!-- Channel search -->
+    <string name="search">Search</string>
+    <string name="search_open">Find a channel</string>
+    <string name="search_close">Close the search</string>
+    <string name="search_clear">Clear the text</string>
+    <string name="search_hint">Type a channel name</string>
+    <string name="search_empty">No channel was found.</string>
+    <string name="key_space">Space</string>
+    <string name="key_backspace">Delete</string>
+    <string name="key_clear">Clear</string>
+
+    <!-- Player -->
+    <string name="back">Back</string>
+    <string name="previous_channel">Previous</string>
+    <string name="next_channel">Next</string>
+    <string name="channel_list">Channel List</string>
+    <string name="quality">Quality</string>
+    <string name="favorite">Favorite</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="favorite_added">Added to favorites</string>
+    <string name="favorite_removed">Removed from favorites</string>
+    <string name="channel_list_short">Channels</string>
+    <string name="pause">Pause</string>
+    <string name="play">Play</string>
+    <string name="sound_on">Sound on</string>
+    <string name="sound_off">Sound off</string>
+    <string name="sound_off_short">Muted</string>
+    <string name="mute">Turn the sound off</string>
+    <string name="unmute">Turn the sound on</string>
+    <string name="fullscreen">Full screen</string>
+    <string name="fullscreen_exit">Shrink</string>
+    <string name="toggle_controls">Show or hide the buttons</string>
+    <string name="close">Close</string>
+
+    <!-- Settings -->
+    <string name="language">Language / Dil</string>
+    <string name="language_system">Device language</string>
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="ui_mode">Interface Mode</string>
+    <string name="ui_mode_auto">Automatic</string>
+    <string name="ui_mode_touch">Tablet and Phone</string>
+    <string name="ui_mode_tv">TV Box</string>
+    <string name="ui_mode_hint">If you are not sure, leave “Automatic” selected.</string>
+    <string name="channel_source">Channel List Address</string>
+    <string name="channel_source_hint">Change this address only if you were told to.</string>
+    <string name="channel_source_invalid">This address does not work. It must start with https://.</string>
+    <string name="save">Save</string>
+    <string name="refresh_now">Refresh the List Now</string>
+    <string name="refresh_running">Refreshing the list…</string>
+    <string name="refresh_updated">The channel list is up to date.</string>
+    <string name="refresh_failed">The list could not be downloaded. The saved list is in use.</string>
+    <string name="external_list">External Channel List (M3U)</string>
+    <string name="external_enable">Use the external list</string>
+    <string name="external_address">Address of the list</string>
+    <string name="external_invalid">This address does not work. It must start with http:// or https://.</string>
+    <string name="external_loading">Opening the external list…</string>
+    <string name="external_loaded">The external list is open. Number of channels: %1$d</string>
+    <string name="external_failed">The external list could not be opened. Check the address.</string>
+    <string name="external_missing">First enter the address of the list and save it.</string>
+    <string name="reset">Reset to Defaults</string>
+    <string name="reset_question">Set everything back to how it was at the start? Your favorite channels and the language are kept.</string>
+    <string name="reset_confirm">Yes, reset</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- TV -->
+    <string name="quick_menu">Menu</string>
+    <string name="tv_key_hint" tools:ignore="Typos">OK: Channel List   •   Right arrow: Menu</string>
+    <string name="tv_schedule_hint">Right arrow: Schedule</string>
+    <string name="tv_schedule_close">Left arrow: Close</string>
+    <string name="tv_exit_hint">Press Back again to exit</string>
+    <string name="tv_watching">Watching</string>
+    <string name="tv_edit_address">Change the Address</string>
+    <string name="tv_no_address">No address entered</string>
+    <string name="switched_on">On</string>
+    <string name="switched_off">Off</string>
+
+    <!-- Playback -->
+    <string name="playback_connecting">Opening the channel, please wait…</string>
+    <string name="playback_retrying" tools:ignore="TypographyEllipsis">Connecting, trying a backup source...</string>
+    <string name="playback_paused">The channel is paused.</string>
+    <string name="playback_all_failed">This channel is not answering right now.</string>
+    <string name="playback_offline">There is no internet connection. Check your Wi-Fi.</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_next_channel">Next Channel</string>
+    <string name="action_resume">Resume</string>
+
+    <!-- How the picture fills the screen -->
+    <string name="aspect">Picture</string>
+    <string name="picture_panel">Picture and quality</string>
+    <string name="picture_shape">Size on the screen</string>
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_zoom">Fill</string>
+    <string name="aspect_fill">Stretch</string>
+
+    <!-- Video quality -->
+    <string name="quality_auto">Automatic (recommended)</string>
+    <string name="quality_1440">Sharpest (1440p)</string>
+    <string name="quality_1080">Very sharp (1080p)</string>
+    <string name="quality_720">Sharp (720p)</string>
+    <string name="quality_480">Less data (480p)</string>
+    <string name="quality_360">Least data (360p)</string>
+</resources>

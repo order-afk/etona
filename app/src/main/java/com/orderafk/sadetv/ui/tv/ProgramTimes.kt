@@ -22,13 +22,14 @@ import kotlinx.coroutines.delay
 internal const val PROGRAM_PROGRESS_TAG = "program_progress"
 
 private const val MINUTE_MILLIS = 60_000L
-private val TimeFormat = DateTimeFormatter.ofPattern("HH.mm", Locale.ROOT)
+private val TurkishTime = DateTimeFormatter.ofPattern("HH.mm", Locale.ROOT)
+private val EnglishTime = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 private val ElapsedHeight = 8.dp
 private val TrackHeight = 3.dp
 
-/** As in Turkish TV listings: 24 hours and a dot. */
-internal fun programTime(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
-    TimeFormat.format(Instant.ofEpochMilli(millis).atZone(zone))
+/** As in TV listings: 24 hours, with a dot in Turkish and a colon in English. */
+internal fun programTime(millis: Long, zone: ZoneId = ZoneId.systemDefault(), turkish: Boolean = true): String =
+    (if (turkish) TurkishTime else EnglishTime).format(Instant.ofEpochMilli(millis).atZone(zone))
 
 /** The part that is over, from 0 to 1 even if the clock is wrong or the feed has the end before the start. */
 internal fun programFraction(start: Long, stop: Long, now: Long): Float =

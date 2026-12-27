@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- All user-facing text: plain, elderly-friendly Turkish. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Etona</string>
+    <string name="app_name" translatable="false">Etona</string>
     <string name="loading">Yükleniyor, lütfen bekleyin…</string>
     <string name="category_favorites">Favoriler</string>
     <string name="category_external">Harici</string>
+    <!-- In Turkish, the names in the channel list are shown instead of these five. -->
+    <string name="category_national">Ulusal</string>
+    <string name="category_news">Haber</string>
+    <string name="category_sports">Spor</string>
+    <string name="category_documentary">Belgesel &amp; Yaşam</string>
+    <string name="category_children">Çocuk</string>
 
     <!-- Home -->
     <string name="now_playing">Şu an: %1$s</string>
@@ -56,6 +62,11 @@
     <string name="close">Kapat</string>
 
     <!-- Settings -->
+    <string name="language">Dil / Language</string>
+    <string name="language_system">Cihazın dili</string>
+    <!-- Each in its own language, for everyone who wants to get back to it. -->
+    <string name="language_turkish" translatable="false">Türkçe</string>
+    <string name="language_english" translatable="false">English</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
@@ -82,7 +93,7 @@
     <string name="external_failed">Harici liste açılamadı. Adresi kontrol edin.</string>
     <string name="external_missing">Önce liste adresini yazıp kaydedin.</string>
     <string name="reset">Varsayılanlara Sıfırla</string>
-    <string name="reset_question">Tüm ayarlar ilk haline dönsün mü? Favori kanallarınız silinmez.</string>
+    <string name="reset_question">Tüm ayarlar ilk haline dönsün mü? Favori kanallarınız silinmez. Dil de değişmez.</string>
     <string name="reset_confirm">Evet, sıfırla</string>
     <string name="cancel">Vazgeç</string>
 

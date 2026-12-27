@@ -1,5 +1,6 @@
 package com.orderafk.sadetv.ui
 
+import com.orderafk.sadetv.data.settings.AppLanguage
 import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.data.settings.ThemeMode
 import com.orderafk.sadetv.data.settings.UiMode
@@ -22,6 +23,7 @@ internal interface PlayerActions {
 }
 
 internal interface SettingsActions {
+    fun onLanguage(language: AppLanguage)
     fun onThemeMode(mode: ThemeMode)
     fun onUiMode(mode: UiMode)
     fun onSaveRemoteUrl(url: String)
@@ -52,6 +54,7 @@ internal class ViewModelSettingsActions(
     private val viewModel: MainViewModel,
     private val exit: () -> Unit,
 ) : SettingsActions {
+    override fun onLanguage(language: AppLanguage) = viewModel.setLanguage(language)
     override fun onThemeMode(mode: ThemeMode) = viewModel.setThemeMode(mode)
     override fun onUiMode(mode: UiMode) = viewModel.setUiMode(mode)
     override fun onSaveRemoteUrl(url: String) = viewModel.saveRemoteConfigUrl(url)

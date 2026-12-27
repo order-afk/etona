@@ -65,6 +65,7 @@ import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
+import com.orderafk.sadetv.ui.categoryLabel
 import com.orderafk.sadetv.ui.searchChannels
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 
@@ -227,7 +228,7 @@ private fun CategoryChips(categories: List<CategoryUi>, selectedId: String, onSe
     val chips = @Composable {
         for (category in categories) {
             CategoryChip(
-                label = category.name ?: stringResource(R.string.category_favorites),
+                label = categoryLabel(category),
                 selected = category.id == selectedId,
                 onClick = { onSelect(category.id) },
             )
