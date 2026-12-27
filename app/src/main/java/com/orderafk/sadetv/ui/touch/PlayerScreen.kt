@@ -1,6 +1,7 @@
 package com.orderafk.sadetv.ui.touch
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -14,15 +15,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -60,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.orderafk.sadetv.R
+import com.orderafk.sadetv.data.settings.AspectMode
 import com.orderafk.sadetv.player.PlaybackAction
 import com.orderafk.sadetv.player.PlaybackState
 import com.orderafk.sadetv.ui.AutoHideEffect
@@ -67,6 +74,7 @@ import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.FullscreenEffect
+import com.orderafk.sadetv.ui.LandscapeEffect
 import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
@@ -91,11 +99,14 @@ private enum class Panel { CHANNELS, PICTURE }
 internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @Composable () -> Unit) {
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    // Turned sideways with "Tam ekran". Lasts until the user turns it back or leaves the player.
+    var enlarged by rememberSaveable { mutableStateOf(false) }
     var interactions by remember { mutableIntStateOf(0) }
     // Both belong to the channel: the next one starts without a tap and without a notice.
     var starTapped by remember(state.channel?.id) { mutableStateOf(false) }
     var notice by remember(state.channel?.id) { mutableStateOf<Int?>(null) }
     var topBarHeight by remember { mutableIntStateOf(0) }
+    var bottomBarHeight by remember { mutableIntStateOf(0) }
 
     val playback = state.playback
     // Nothing to watch: keep "Geri" and the channel list in reach.
@@ -111,7 +122,15 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
             notice = null
         }
     }
-    BackHandler { if (panel != null) panel = null else actions.onExit() }
+    LandscapeEffect(enlarged)
+    val onBack = {
+        when {
+            panel != null -> panel = null
+            enlarged -> enlarged = false
+            else -> actions.onExit()
+        }
+    }
+    BackHandler(onBack = onBack)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         video()
@@ -127,7 +146,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
         if (controlsVisible || pinned) {
             TopOverlay(
                 channel = state.channel,
-                onBack = actions::onExit,
+                onBack = onBack,
                 onToggleFavorite = { id ->
                     interactions++
                     starTapped = true
@@ -144,7 +163,28 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                 onPrevious = { interactions++; actions.onPrevious() },
                 onNext = { interactions++; actions.onNext() },
                 onOpenChannels = { interactions++; panel = Panel.CHANNELS },
+                modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeight = it.height },
             )
+            val window = LocalWindowInfo.current.containerSize
+            val onAir = playback is PlaybackState.Playing || playback is PlaybackState.Rebuffering
+            // Android ignores the request in split screen, and a sideways window has a large picture already.
+            val canTurn = LocalActivity.current?.isInMultiWindowMode == false &&
+                (enlarged || window.height > window.width)
+            // Waits for the height of the bar, so that it does not jump.
+            if (onAir && canTurn && bottomBarHeight > 0) {
+                val gap = pictureBottomGap(window.width, window.height, fit = state.aspectMode == AspectMode.FIT)
+                FullscreenButton(
+                    enlarged = enlarged,
+                    onClick = { interactions++; enlarged = !enlarged },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .padding(
+                            end = 12.dp,
+                            bottom = with(LocalDensity.current) { maxOf(gap, bottomBarHeight).toDp() } + 12.dp,
+                        ),
+                )
+            }
         } else if (state.isMuted) {
             MutedBadge(
                 style = MaterialTheme.typography.labelMedium,
@@ -269,7 +309,7 @@ private fun OverlayLine(text: String, style: androidx.compose.ui.text.TextStyle)
 }
 
 @Composable
-private fun BoxScope.BottomOverlay(
+private fun BottomOverlay(
     isPlaying: Boolean,
     isMuted: Boolean,
     onTogglePause: () -> Unit,
@@ -277,6 +317,7 @@ private fun BoxScope.BottomOverlay(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpenChannels: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val width = windowWidth()
     val previous = @Composable { row: RowScope ->
@@ -312,8 +353,7 @@ private fun BoxScope.BottomOverlay(
         )
     }
     Column(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
+        modifier = modifier
             .fillMaxWidth()
             .background(OverlayColor)
             .safeDrawingPadding()

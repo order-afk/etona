@@ -106,6 +106,9 @@ adb -s DEVICE uninstall com.orderafk.sadetv
 - [ ] Search icon: "cocuk" finds TRT Çocuk from any tab. X empties the field, the icon closes it, and
       the earlier tab is back.
 - [ ] Rotate while playing: the picture continues.
+- [ ] Held upright, `Tam ekran` on the picture turns it sideways, also with the rotation locked: no black picture,
+      no restart.
+- [ ] `Küçült` or **Geri** turns it back, a second Geri leaves the channel, and the home screen is upright again.
 - [ ] Home button, then back into the app: the live picture returns.
 - [ ] Next morning, without closing the app: "Şu an" shows today's programs within a minute.
 - [ ] Wi-Fi off: "Tekrar Dene" appears. Wi-Fi on: playback comes back.
