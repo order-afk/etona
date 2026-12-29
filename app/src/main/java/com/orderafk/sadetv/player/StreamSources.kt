@@ -7,36 +7,52 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.hls.HlsDataSourceFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.FallbackOptions
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.FallbackSelection
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 import com.orderafk.sadetv.data.channels.StreamSource
-import okhttp3.Call
+import java.net.SocketTimeoutException
+import okhttp3.OkHttpClient
 
 /** Builds one self-contained media source per stream. */
 @OptIn(UnstableApi::class)
-internal class StreamSources(private val callFactory: Call.Factory) {
+internal class StreamSources(private val client: OkHttpClient) {
 
     /** [hasPlayed] tells whether this stream has started; it is called on loader threads. */
     fun create(stream: StreamSource, hasBackup: Boolean, hasPlayed: () -> Boolean): MediaSource {
-        // A new factory per stream: headers of one stream can never reach another.
-        val http = OkHttpDataSource.Factory(callFactory)
-        stream.userAgent?.trim()?.takeIf { it.isNotEmpty() }?.let(http::setUserAgent)
-        stream.referer?.trim()?.takeIf { it.isNotEmpty() }
-            ?.let { http.setDefaultRequestProperties(mapOf("Referer" to it)) }
-
+        val http = stream.httpFactory(client)
         val item = MediaItem.fromUri(stream.url.trim())
         // Some hosts serve playlists as "/play?file=x.m3u8", which plain type inference misses.
         val isHls = stream.url.contains("m3u8", ignoreCase = true) ||
             Util.inferContentType(item.localConfiguration!!.uri) == C.CONTENT_TYPE_HLS
         val policy = FailFastPolicy(hasBackup, hasPlayed)
         return if (isHls) {
-            HlsMediaSource.Factory(http).setLoadErrorHandlingPolicy(policy).createMediaSource(item)
+            // Without a backup, all that can help against a silent server is to ask it again.
+            val playlists = if (hasBackup) {
+                http
+            } else {
+                stream.httpFactory(client.newBuilder().addInterceptor(PlaylistPatience()).build())
+            }
+            val byType = HlsDataSourceFactory { type ->
+                (if (type == C.DATA_TYPE_MANIFEST) playlists else http).createDataSource()
+            }
+            HlsMediaSource.Factory(byType).setLoadErrorHandlingPolicy(policy).createMediaSource(item)
         } else {
             ProgressiveMediaSource.Factory(http).setLoadErrorHandlingPolicy(policy).createMediaSource(item)
         }
+    }
+
+    /** A new factory per stream: headers of one stream can never reach another. */
+    private fun StreamSource.httpFactory(client: OkHttpClient) = OkHttpDataSource.Factory(client).also { http ->
+        userAgent?.trim()?.takeIf { it.isNotEmpty() }?.let(http::setUserAgent)
+        referer?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { http.setDefaultRequestProperties(mapOf("Referer" to it)) }
     }
 
     /**
@@ -44,6 +60,9 @@ internal class StreamSources(private val callFactory: Call.Factory) {
      * any playlist error if a backup is waiting. Once it plays, the buffer
      * hides short trouble, so everything is retried; the player only hears of
      * it when the buffer has run dry.
+     *
+     * The only source of a channel is never left for another. If one of its
+     * qualities does not answer, the player goes on with the next one.
      */
     private class FailFastPolicy(
         private val hasBackup: Boolean,
@@ -54,9 +73,27 @@ internal class StreamSources(private val callFactory: Call.Factory) {
             return if (giveUp) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
         }
 
+        override fun getFallbackSelectionFor(options: FallbackOptions, loadErrorInfo: LoadErrorInfo): FallbackSelection? {
+            val unanswered = !hasBackup && loadErrorInfo.isPlaylist() && loadErrorInfo.isTimeout()
+            return if (unanswered && options.isFallbackAvailable(LoadErrorHandlingPolicy.FALLBACK_TYPE_TRACK)) {
+                FallbackSelection(LoadErrorHandlingPolicy.FALLBACK_TYPE_TRACK, SILENT_QUALITY_PAUSE_MS)
+            } else {
+                super.getFallbackSelectionFor(options, loadErrorInfo)
+            }
+        }
+
+        /** OkHttpDataSource wraps the timeout and reports it as a failed connection. */
+        private fun LoadErrorInfo.isTimeout() =
+            generateSequence<Throwable>(exception) { it.cause }.any { it is SocketTimeoutException }
+
         private fun LoadErrorInfo.isGone() =
             (exception as? InvalidResponseCodeException)?.responseCode in setOf(403, 404, 410)
 
         private fun LoadErrorInfo.isPlaylist() = mediaLoadData.dataType == C.DATA_TYPE_MANIFEST
+    }
+
+    private companion object {
+        /** How long a quality that did not answer is left out. */
+        const val SILENT_QUALITY_PAUSE_MS = 30_000L
     }
 }

@@ -41,8 +41,8 @@ scripts/sync-channels.sh
 ```
 
 Commit the change, raise `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`, then push
-the matching tag (`versionName` 1.4.2 is tag `v1.4.2`) or start the workflow by hand with that tag.
-The release holds `Etona-v1.4.2.apk` and its `.sha256`.
+the matching tag (`versionName` 1.4.3 is tag `v1.4.3`) or start the workflow by hand with that tag.
+The release holds `Etona-v1.4.3.apk` and its `.sha256`.
 
 ## 2. Before testing
 
@@ -99,6 +99,9 @@ adb -s DEVICE uninstall com.orderafk.sadetv
 - [ ] Ayarlar > `Dil / Language` > "English": every screen, message and category is in English at once, channel and program
       names stay. Also the question of "Reset to Defaults". Back to "Türkçe" in the same place.
 - [ ] A channel starts, picture and sound stay in sync for 10 minutes.
+- [ ] ATV and NOW, ten starts each, with another channel in between: the picture comes within a few seconds.
+      Note how often "Bu kanal şu an yanıt vermiyor" appears; in 1.4.2 one unanswered request was enough for it.
+- [ ] ATV and NOW, 15 minutes each: note every time the picture stops, and for how long.
 - [ ] One tap on the picture shows the controls. Previous, next, the channel panel on the right, and the star
       and the gear at the top right all work.
 - [ ] The star is filled for a favorite. A tap shows "Favorilere eklendi" or "Favorilerden çıkarıldı".
@@ -157,6 +160,7 @@ The T8 stays at 720p on purpose. A Full HD phone or a tablet with 3 GB RAM or mo
       be left with down > Vazgeç, also after the on-screen keyboard was open.
 - [ ] Geri twice within 2 seconds leaves the app, once only shows the hint.
 - [ ] Network cable or Wi-Fi off and on: "Tekrar Dene" has the yellow or blue border, then playback returns.
+- [ ] The two checks of ATV and NOW from section 4.
 - [ ] One hour on one channel, then 30 quick channel changes: no stutter, no crash.
 - [ ] Press up 10 times quickly: the names run along, and only the last channel loads.
 - [ ] The home button, the box's standby and waking up: the picture returns, no sound in standby.

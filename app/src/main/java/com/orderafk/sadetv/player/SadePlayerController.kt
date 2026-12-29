@@ -537,11 +537,15 @@ class SadePlayerController internal constructor(
 
     // -------------------------------------------------------------- Timers
 
-    /** Runs from connecting or stalling until playback is ready; not restarted meanwhile. */
+    /**
+     * Runs from connecting or stalling until playback is ready; not restarted meanwhile.
+     * A source without a backup gets longer to start: giving up would gain nothing.
+     */
     private fun startStallTimer() {
         if (stallTimerRunning) return
         stallTimerRunning = true
-        handler.postDelayed(stallTimeout, STALL_TIMEOUT_MS)
+        val patient = streams.size == 1 && !hasPlayed()
+        handler.postDelayed(stallTimeout, if (patient) SOLE_START_TIMEOUT_MS else STALL_TIMEOUT_MS)
     }
 
     private fun cancelStallTimer() {
@@ -589,6 +593,9 @@ class SadePlayerController internal constructor(
     internal companion object {
         /** Longest wait for a stream to connect or recover (SPEC §6). */
         const val STALL_TIMEOUT_MS = 8_000L
+
+        /** Longest wait for the start of a channel's only stream; see [PlaylistPatience]. */
+        const val SOLE_START_TIMEOUT_MS = 20_000L
 
         /** Uninterrupted playback after which a stream counts as working. */
         const val STABLE_AFTER_MS = 10_000L

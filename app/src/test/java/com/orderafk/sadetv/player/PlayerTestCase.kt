@@ -132,6 +132,9 @@ abstract class PlayerTestCase internal constructor() {
     }
 
     protected companion object {
+        /** Step for tests in which a request must time out, which takes OkHttp real seconds. */
+        const val REAL_TIME = 2L
+
         const val TV_SCREEN = "w1920dp-h1080dp-land-television-mdpi"
         const val FULL_HD_PHONE = "w360dp-h800dp-port-xxhdpi"
         const val QUAD_HD_TABLET = "w1280dp-h800dp-land-xhdpi"

@@ -64,6 +64,15 @@ internal class HlsTestServer {
         return route(path) { if (left.getAndDecrement() > 0) MockResponse().setResponseCode(code) else healthy() }
     }
 
+    /** Never answers the first [times] requests for an existing [path]. */
+    fun hangFirst(path: String, times: Int): String {
+        val healthy = routes.getValue(path)
+        val left = AtomicInteger(times)
+        return route(path) {
+            if (left.getAndDecrement() > 0) MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) else healthy()
+        }
+    }
+
     /** Accepts the connection but never answers. */
     fun hanging(path: String): String =
         route(path) { MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) }
