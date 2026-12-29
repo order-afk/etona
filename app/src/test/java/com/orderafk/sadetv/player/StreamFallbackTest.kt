@@ -15,6 +15,17 @@ class StreamFallbackTest {
     }
 
     @Test
+    fun hasNext_onlyWhileAnotherStreamIsLeft() {
+        val fallback = StreamFallback(2)
+        assertTrue(fallback.hasNext)
+        fallback.advance()
+        assertFalse(fallback.hasNext)
+        fallback.onStable()
+        assertTrue(fallback.hasNext)
+        assertFalse("The same stream is no backup", StreamFallback(1).apply { onStable() }.hasNext)
+    }
+
+    @Test
     fun afterStablePlayback_aNewRoundEndsWithTheSameStream() {
         val fallback = StreamFallback(3)
         fallback.advance()

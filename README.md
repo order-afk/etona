@@ -115,7 +115,7 @@ o zaman sesi menüden kapatabilirsiniz.
 | Özellik | Ne yapar |
 |---|---|
 | **Kanallar** | 50'den fazla kanal hazır gelir. Liste internetten kendiliğinden güncellenir; bağlantı yoksa son indirilen kullanılır. |
-| **Yedek yayın** | Hata veren kaynaktan sıradaki yedeğe geçer, hiç yanıt vermeyeni 8 saniye sonra bırakır. Her kanalın yedeği yoktur: tek kaynaklı kanalı açarken yanıtsız kalan isteği yineler, 20 saniye sonra bırakır. |
+| **Yedek yayın** | Hata veren kaynaktan sıradaki yedeğe geçer, hiç yanıt vermeyeni 8 saniye sonra bırakır. Yanıtsız kalan isteği önce yineler. Her kanalın yedeği yoktur: tek ya da son kaynağı 20 saniye dener. |
 | **Yayın akışı** | Şu anki ve sonraki programı, televizyonda önümüzdeki 24 saati gösterir. Bazı kanalların bilgisi yoktur. |
 | **Arama** | Büyük harf, Türkçe harf, boşluk ve noktalama fark etmez. Eski adı da bulur: “fox” yazınca NOW çıkar. |
 | **Duraklatma** | Beklerken internet harcamaz. Devam edince canlı yayına döner; geri sarma ve kayıt yoktur. |

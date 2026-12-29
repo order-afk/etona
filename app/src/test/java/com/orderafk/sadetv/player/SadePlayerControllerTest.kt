@@ -252,11 +252,11 @@ class SadePlayerControllerTest : PlayerTestCase() {
     }
 
     @Test
-    fun everyStreamGetsItsOwn8Seconds() {
-        controller.play(channel(server.hanging("/1.m3u8"), server.hanging("/2.m3u8")))
+    fun silentStreams_get8SecondsEachAndTheLastOne20() {
+        controller.play(channel(server.hanging("/1.m3u8"), server.hanging("/2.m3u8"), server.hanging("/3.m3u8")))
         val startedAt = SystemClock.elapsedRealtime()
         awaitFailed()
-        assertTrue("after ${elapsedSince(startedAt)} ms", elapsedSince(startedAt) in 16_000..16_400)
+        assertTrue("after ${elapsedSince(startedAt)} ms", elapsedSince(startedAt) in 36_000..36_600)
     }
 
     @Test
@@ -285,6 +285,36 @@ class SadePlayerControllerTest : PlayerTestCase() {
         val startedAt = SystemClock.elapsedRealtime()
         awaitFailed()
         assertTrue("after ${elapsedSince(startedAt)} ms", elapsedSince(startedAt) in 20_000..20_400)
+    }
+
+    @Test
+    fun streamWithABackup_isAskedAgainBeforeItIsLeft() {
+        server.audio("first")
+        controller.play(channel(server.hangFirst("/first.m3u8", times = 1), server.audio("backup")))
+        val startedAt = System.nanoTime()
+        awaitPlaying(REAL_TIME)
+        val seconds = (System.nanoTime() - startedAt) / 1e9
+        assertTrue("after $seconds s", seconds < 6)
+        assertFalse("${server.paths()}", "/backup.m3u8" in server.paths())
+    }
+
+    @Test
+    fun lastBackup_isAskedAgainIfItsPlaylistDoesNotAnswer() {
+        server.audio("last")
+        controller.play(channel(server.status("/gone.m3u8", 403), server.hangFirst("/last.m3u8", times = 1)))
+        val startedAt = System.nanoTime()
+        awaitPlaying(REAL_TIME)
+        val seconds = (System.nanoTime() - startedAt) / 1e9
+        assertTrue("after $seconds s", seconds < 6)
+        assertTrue("$states", states.none { it is PlaybackState.Failed })
+    }
+
+    @Test
+    fun serverErrorOnTheLastBackup_isRetriedInPlace() {
+        server.audio("last")
+        controller.play(channel(server.status("/gone.m3u8", 403), server.failFirst("/last.m3u8", times = 2, code = 502)))
+        awaitPlaying()
+        assertTrue("$states", states.none { it is PlaybackState.Failed })
     }
 
     @Test

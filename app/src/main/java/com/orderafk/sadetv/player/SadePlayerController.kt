@@ -323,10 +323,13 @@ class SadePlayerController internal constructor(
         limitVideo()
         startStallTimer()
         player.playWhenReady = true
-        val source = sources.create(stream, hasBackup = streams.size > 1, hasPlayed = ::hasPlayed)
+        val source = sources.create(stream, hasBackup = hasBackup(), hasPlayed = ::hasPlayed)
         player.setMediaSource(source, /* resetPosition = */ true)
         player.prepare()
     }
+
+    /** Whether the channel has another stream left to try after the current one. */
+    private fun hasBackup() = fallback?.hasNext == true
 
     /** Whether the current stream has started. Also called from loader threads. */
     private fun hasPlayed() = when (_state.value) {
@@ -539,13 +542,13 @@ class SadePlayerController internal constructor(
 
     /**
      * Runs from connecting or stalling until playback is ready; not restarted meanwhile.
-     * A source without a backup gets longer to start: giving up would gain nothing.
+     * The last source left gets longer to start: giving up would gain nothing.
      */
     private fun startStallTimer() {
         if (stallTimerRunning) return
         stallTimerRunning = true
-        val patient = streams.size == 1 && !hasPlayed()
-        handler.postDelayed(stallTimeout, if (patient) SOLE_START_TIMEOUT_MS else STALL_TIMEOUT_MS)
+        val patient = !hasBackup() && !hasPlayed()
+        handler.postDelayed(stallTimeout, if (patient) LAST_START_TIMEOUT_MS else STALL_TIMEOUT_MS)
     }
 
     private fun cancelStallTimer() {
@@ -594,8 +597,8 @@ class SadePlayerController internal constructor(
         /** Longest wait for a stream to connect or recover (SPEC §6). */
         const val STALL_TIMEOUT_MS = 8_000L
 
-        /** Longest wait for the start of a channel's only stream; see [PlaylistPatience]. */
-        const val SOLE_START_TIMEOUT_MS = 20_000L
+        /** Longest wait for the start of the last stream left, often the only one; see [PlaylistPatience]. */
+        const val LAST_START_TIMEOUT_MS = 20_000L
 
         /** Uninterrupted playback after which a stream counts as working. */
         const val STABLE_AFTER_MS = 10_000L

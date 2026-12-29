@@ -15,6 +15,9 @@ internal class StreamFallback(private val streamCount: Int) {
         private set
     private var attemptsLeft = streamCount - 1
 
+    /** Whether [advance] would lead to another stream. */
+    val hasNext get() = streamCount > 1 && attemptsLeft > 0
+
     /** The current stream has proven itself. */
     fun onStable() {
         attemptsLeft = streamCount
