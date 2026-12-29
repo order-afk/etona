@@ -1,6 +1,6 @@
 <p align="right">Türkçe | <a href="README.en.md">English</a></p>
 
-<p align="center"><img src="docs/images/logo.svg" width="112" height="112" alt="Etona simgesi: üzerinde dantel örtü olan ahşap bir tüplü televizyon"></p>
+<p align="center"><img src="docs/images/logo.svg" width="88" height="88" alt="Etona simgesi: üzerinde dantel örtü olan ahşap bir tüplü televizyon"></p>
 
 <h1 align="center">Etona</h1>
 
@@ -8,6 +8,15 @@
 
 <p align="center">
   <a href="https://github.com/order-afk/etona/releases/latest"><img src="docs/images/download.svg" height="64" alt="APK'yı indir: Android 8.0 ve üzeri, ücretsiz"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-dark.png">
+    <img src="docs/images/showcase-light.png" width="840" alt="Televizyonda tam ekran bir yayın, altında kanal adı ve programın ne kadarının geçtiği; yanında telefonda kanal kartları">
+  </picture>
+  <br>
+  <sub>Ekranlar uygulamanın kendisinden. Kanal ve program adları örnektir, manzara yayının yerine çizilmiştir.</sub>
 </p>
 
 <p align="center">
@@ -19,12 +28,13 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-dark.png">
-    <img src="docs/images/showcase-light.png" width="840" alt="Televizyonda tam ekran bir yayın, altında kanal adı ve programın ne kadarının geçtiği; yanında telefonda kanal kartları">
-  </picture>
-  <br>
-  <sub>Ekranlar uygulamanın kendisinden. Kanal ve program adları örnektir, manzara yayının yerine çizilmiştir.</sub>
+  <a href="#televizyonda">Televizyonda</a> |
+  <a href="#telefonda-ve-tablette">Telefonda ve tablette</a> |
+  <a href="#özellikler">Özellikler</a> |
+  <a href="#kurulum">Kurulum</a> |
+  <a href="#sık-sorulanlar">Sık sorulanlar</a> |
+  <a href="#yardım-ve-katkı">Yardım</a> |
+  <a href="#geliştirme">Geliştirme</a>
 </p>
 
 ## Neden Etona?
@@ -198,6 +208,16 @@ adresini yazıp kaydedin.
 **Bir kanalın adresi değişirse uygulamayı güncellemem gerekir mi?**<br>
 Hayır. Kanal listesi ayrı bir depodadır: [etona-data](https://github.com/order-afk/etona-data). Orada düzeltilince
 uygulama yeni listeyi kendisi alır.
+
+## Yardım ve katkı
+
+- **Hata, öneri ya da günlerdir açılmayan bir kanal için** [GitHub'da kayıt açın](https://github.com/order-afk/etona/issues/new)
+  (ücretsiz hesap gerekir). Cihazınızın modelini, Android sürümünü ve Etona'nın sürümünü yazın; Etona'nın sürümü
+  Android'in uygulama bilgisi ekranındadır.
+- **Kayıtları herkes görür.** Harici listenizin adresini eklemeyin, içinde kullanıcı adınız ve parolanız olabilir.
+- **Kanal eklemek ya da düzeltmek için** [etona-data deposundaki adımları](https://github.com/order-afk/etona-data#katkı)
+  izleyin.
+- **Kod katkısı için** önce [SPEC.md](SPEC.md) dosyasını okuyun. Değişiklik `./scripts/qa-gate.sh` denetiminden geçmelidir.
 
 ## Geliştirme
 
