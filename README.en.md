@@ -1,6 +1,6 @@
 <p align="right"><a href="README.md">Türkçe</a> | English</p>
 
-<p align="center"><img src="docs/images/logo.svg" width="112" height="112" alt="Etona icon: an old wooden television with a lace cloth on top"></p>
+<p align="center"><img src="docs/images/logo.svg" width="88" height="88" alt="Etona icon: an old wooden television with a lace cloth on top"></p>
 
 <h1 align="center">Etona</h1>
 
@@ -8,6 +8,15 @@
 
 <p align="center">
   <a href="https://github.com/order-afk/etona/releases/latest"><img src="docs/images/en/download.svg" height="64" alt="Download the APK: Android 8.0 or later, free"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/showcase-dark.png">
+    <img src="docs/images/en/showcase-light.png" width="840" alt="A channel in full screen on a television, with its name and the progress of the program below; beside it, channel cards on a phone">
+  </picture>
+  <br>
+  <sub>These are the app's own screens. Channel and program names are made up, and a drawn landscape stands in for the broadcast.</sub>
 </p>
 
 <p align="center">
@@ -19,12 +28,13 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/showcase-dark.png">
-    <img src="docs/images/en/showcase-light.png" width="840" alt="A channel in full screen on a television, with its name and the progress of the program below; beside it, channel cards on a phone">
-  </picture>
-  <br>
-  <sub>These are the app's own screens. Channel and program names are made up, and a drawn landscape stands in for the broadcast.</sub>
+  <a href="#on-a-television">On a television</a> |
+  <a href="#on-a-phone-or-tablet">On a phone or tablet</a> |
+  <a href="#features">Features</a> |
+  <a href="#installation">Installation</a> |
+  <a href="#common-questions">Common questions</a> |
+  <a href="#help-and-contributing">Help</a> |
+  <a href="#development">Development</a>
 </p>
 
 ## Why Etona?
@@ -200,6 +210,16 @@ list in the field below and save it.
 **Do I have to update the app when the address of a channel changes?**<br>
 No. The channel list has a repository of its own, [etona-data](https://github.com/order-afk/etona-data). Once it is corrected
 there, the app fetches the new list by itself.
+
+## Help and contributing
+
+- **For a bug, an idea, or a channel that has not opened for days,**
+  [open an issue on GitHub](https://github.com/order-afk/etona/issues/new) (needs a free account). Give the model of your
+  device, its Android version and the version of Etona, which is on Android's app info screen.
+- **Everybody can read issues.** Do not add the address of your external list: it can contain your user name and password.
+- **To add or correct a channel,** follow the [steps in etona-data](https://github.com/order-afk/etona-data#katkı) (in
+  Turkish).
+- **Before contributing code,** read [SPEC.md](SPEC.md). Changes have to pass `./scripts/qa-gate.sh`.
 
 ## Development
 
