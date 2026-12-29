@@ -126,7 +126,7 @@ turn the sound off there.
 | Feature | What it does |
 |---|---|
 | **Channels** | More than 50 channels come with the app. The list updates itself over the internet; without a connection, the last download is used. |
-| **Backup sources** | Moves on to the next backup when a source fails, and gives up on a silent one after 8 seconds. Not every channel has a backup: while a channel with a single source starts, unanswered requests are repeated, for up to 20 seconds. |
+| **Backup sources** | Moves on to the next backup when a source fails, and gives up on a silent one after 8 seconds. Repeats an unanswered request first. Not every channel has a backup: the only or last source gets 20 seconds. |
 | **Schedule** | Shows the current and the next program, on a television the next 24 hours. Some channels have no program data. |
 | **Search** | Capitals, Turkish letters, spaces and punctuation make no difference. It knows former names too: “fox” finds NOW. |
 | **Pause** | Uses no data while paused. Playback goes on live; there is no rewinding or recording. |

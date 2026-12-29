@@ -17,14 +17,16 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.FallbackOption
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.FallbackSelection
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 import com.orderafk.sadetv.data.channels.StreamSource
-import java.net.SocketTimeoutException
 import okhttp3.OkHttpClient
 
 /** Builds one self-contained media source per stream. */
 @OptIn(UnstableApi::class)
 internal class StreamSources(private val client: OkHttpClient) {
 
-    /** [hasPlayed] tells whether this stream has started; it is called on loader threads. */
+    /**
+     * [hasBackup] tells whether another stream is left to try if this one fails.
+     * [hasPlayed] tells whether this stream has started; it is called on loader threads.
+     */
     fun create(stream: StreamSource, hasBackup: Boolean, hasPlayed: () -> Boolean): MediaSource {
         val http = stream.httpFactory(client)
         val item = MediaItem.fromUri(stream.url.trim())
@@ -33,12 +35,9 @@ internal class StreamSources(private val client: OkHttpClient) {
             Util.inferContentType(item.localConfiguration!!.uri) == C.CONTENT_TYPE_HLS
         val policy = FailFastPolicy(hasBackup, hasPlayed)
         return if (isHls) {
-            // Without a backup, all that can help against a silent server is to ask it again.
-            val playlists = if (hasBackup) {
-                http
-            } else {
-                stream.httpFactory(client.newBuilder().addInterceptor(PlaylistPatience()).build())
-            }
+            // With a backup waiting, the second try gets all the time that is left for this stream.
+            val patience = PlaylistPatience(shortTries = if (hasBackup) 1 else 2)
+            val playlists = stream.httpFactory(patience.applyTo(client))
             val byType = HlsDataSourceFactory { type ->
                 (if (type == C.DATA_TYPE_MANIFEST) playlists else http).createDataSource()
             }
@@ -61,30 +60,31 @@ internal class StreamSources(private val client: OkHttpClient) {
      * hides short trouble, so everything is retried; the player only hears of
      * it when the buffer has run dry.
      *
-     * The only source of a channel is never left for another. If one of its
-     * qualities does not answer, the player goes on with the next one.
+     * A playlist request without an answer is no such error, see
+     * [PlaylistPatience]. It is sent again, for another quality if there is one.
      */
     private class FailFastPolicy(
         private val hasBackup: Boolean,
         private val hasPlayed: () -> Boolean,
     ) : DefaultLoadErrorHandlingPolicy() {
         override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorInfo): Long {
-            val giveUp = !hasPlayed() && (loadErrorInfo.isGone() || (hasBackup && loadErrorInfo.isPlaylist()))
+            val leave = hasBackup && loadErrorInfo.isPlaylist() && !loadErrorInfo.isUnanswered()
+            val giveUp = !hasPlayed() && (loadErrorInfo.isGone() || leave)
             return if (giveUp) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
         }
 
         override fun getFallbackSelectionFor(options: FallbackOptions, loadErrorInfo: LoadErrorInfo): FallbackSelection? {
-            val unanswered = !hasBackup && loadErrorInfo.isPlaylist() && loadErrorInfo.isTimeout()
-            return if (unanswered && options.isFallbackAvailable(LoadErrorHandlingPolicy.FALLBACK_TYPE_TRACK)) {
+            val otherQuality = loadErrorInfo.isPlaylist() && loadErrorInfo.isUnanswered()
+            return if (otherQuality && options.isFallbackAvailable(LoadErrorHandlingPolicy.FALLBACK_TYPE_TRACK)) {
                 FallbackSelection(LoadErrorHandlingPolicy.FALLBACK_TYPE_TRACK, SILENT_QUALITY_PAUSE_MS)
             } else {
                 super.getFallbackSelectionFor(options, loadErrorInfo)
             }
         }
 
-        /** OkHttpDataSource wraps the timeout and reports it as a failed connection. */
-        private fun LoadErrorInfo.isTimeout() =
-            generateSequence<Throwable>(exception) { it.cause }.any { it is SocketTimeoutException }
+        /** OkHttpDataSource wraps the exception and reports a failed connection. */
+        private fun LoadErrorInfo.isUnanswered() =
+            generateSequence<Throwable>(exception) { it.cause }.any { it is UnansweredException }
 
         private fun LoadErrorInfo.isGone() =
             (exception as? InvalidResponseCodeException)?.responseCode in setOf(403, 404, 410)
