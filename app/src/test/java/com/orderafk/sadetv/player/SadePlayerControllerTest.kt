@@ -260,6 +260,34 @@ class SadePlayerControllerTest : PlayerTestCase() {
     }
 
     @Test
+    fun soleStream_isAskedAgainIfItsPlaylistDoesNotAnswer() {
+        server.audio("only")
+        controller.play(channel(server.hangFirst("/only.m3u8", times = 1)))
+        val startedAt = System.nanoTime() // OkHttp gives up in real time, unlike the player.
+        awaitPlaying(REAL_TIME)
+        val seconds = (System.nanoTime() - startedAt) / 1e9
+        assertTrue("after $seconds s", seconds < 6)
+        assertTrue("$states", states.none { it is PlaybackState.Failed || it is PlaybackState.Retrying })
+    }
+
+    @Test
+    fun soleStream_takesAnotherQualityIfOneDoesNotAnswer() {
+        val master = server.video("tv", 720, 480)
+        server.hanging("/tv/720.m3u8")
+        controller.play(channel(master))
+        pumpUntil("the other quality", REAL_TIME) { "/tv/480.ts" in server.paths() }
+        assertTrue("$states", states.none { it is PlaybackState.Failed || it is PlaybackState.Retrying })
+    }
+
+    @Test
+    fun soleStream_isAbandonedAfter20Seconds() {
+        controller.play(channel(server.hanging("/hang.m3u8")))
+        val startedAt = SystemClock.elapsedRealtime()
+        awaitFailed()
+        assertTrue("after ${elapsedSince(startedAt)} ms", elapsedSince(startedAt) in 20_000..20_400)
+    }
+
+    @Test
     fun stallDuringPlayback_switchesStreamAfter8Seconds() {
         val hang = { MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE) }
         controller.play(channel(server.audio("bad", brokenFrom = 3, broken = hang), server.audio("ok")))
