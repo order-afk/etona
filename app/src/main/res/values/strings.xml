@@ -110,11 +110,12 @@
     <string name="switched_off">Kapalı</string>
 
     <!-- Playback -->
-    <string name="playback_connecting">Yayın açılıyor, lütfen bekleyin…</string>
-    <string name="playback_retrying" tools:ignore="TypographyEllipsis">Yayın bağlanıyor, yedek kaynak deneniyor...</string>
+    <string name="playback_connecting" tools:ignore="TypographyEllipsis">Kanal açılıyor, lütfen bekleyin...</string>
+    <string name="playback_retrying" tools:ignore="TypographyEllipsis">Kanal açılıyor, lütfen bekleyin...</string>
+    <string name="playback_rebuffering" tools:ignore="TypographyEllipsis">Kanal açılıyor, lütfen bekleyin...</string>
     <string name="playback_paused">Yayın duraklatıldı.</string>
-    <string name="playback_all_failed">Bu kanal şu an yanıt vermiyor.</string>
-    <string name="playback_offline">İnternet bağlantısı yok. Wi-Fi bağlantınızı kontrol edin.</string>
+    <string name="playback_all_failed">Bu kanal şu an açılmıyor</string>
+    <string name="playback_offline">İnternet bağlantısı yok</string>
     <string name="action_retry">Tekrar Dene</string>
     <string name="action_next_channel">Sonraki Kanal</string>
     <string name="action_resume">Devam Et</string>
@@ -144,4 +145,13 @@
     <string name="audio_boost_hint">Sessiz yayınları biraz daha duyulur yapar. Cihaz sesini değiştirmez.</string>
     <string name="auto_play_last_touch_title">Açılışta son kanalı oynat</string>
     <string name="auto_play_last_touch_hint">Uygulama açılınca doğrudan son izlediğiniz kanal açılır.</string>
+    <string name="large_ui_title">Büyük Görünüm</string>
+    <string name="large_ui_hint">Yazıları ve düğmeleri büyütür, kanal kartlarına daha fazla yer açar.</string>
+    <string name="clock_overlay_title">Köşe Saat</string>
+    <string name="clock_overlay_hint">İzlerken sağ üst köşede saati gösterir.</string>
+    <string name="exit_confirm_title">Televizyon kapatılsın mı?</string>
+    <string name="exit_confirm_watch">İzle</string>
+    <string name="tv_exit_confirm_exit">Çık</string>
+    <string name="tv_exit_confirm_stay">Kal</string>
+    <string name="tv_favorite_slot_empty">Favori %1$d boş</string>
 </resources>

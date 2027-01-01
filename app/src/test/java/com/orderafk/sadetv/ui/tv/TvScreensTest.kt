@@ -54,6 +54,7 @@ import com.orderafk.sadetv.player.PlaybackAction
 import com.orderafk.sadetv.player.PlaybackMode
 import com.orderafk.sadetv.player.QualityPolicy
 import com.orderafk.sadetv.player.PlaybackState
+import com.orderafk.sadetv.ui.CLOCK_BADGE_TAG
 import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
@@ -100,6 +101,8 @@ class TvScreensTest {
     private var playback by mutableStateOf<PlaybackState>(PlaybackState.Playing(channel("u12")))
     private var quality by mutableStateOf(VideoQuality.AUTO)
     private var muted by mutableStateOf(false)
+    private var showClock by mutableStateOf(false)
+    private var largeUi by mutableStateOf(false)
     private var aspect by mutableStateOf(AspectMode.FIT)
 
     /** Replaces the device's own idea of whether a finger or the remote is in use. */
@@ -177,19 +180,28 @@ class TvScreensTest {
         showPlayer()
         press(Key.DirectionRight)
         press(Key.Back) // Closes the menu.
-        compose.onNodeWithText(EXIT_HINT).assertDoesNotExist()
+        compose.onNodeWithTag(EXIT_DIALOG_TAG).assertDoesNotExist()
 
-        compose.mainClock.autoAdvance = false
         press(Key.Back)
-        compose.onNodeWithText(EXIT_HINT).assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(2_100)
-        nextFrame()
-        compose.onNodeWithText(EXIT_HINT).assertDoesNotExist()
-        press(Key.Back) // Too late: this is a first press again.
-        compose.onNodeWithText(EXIT_HINT).assertIsDisplayed()
+        compose.onNodeWithTag(EXIT_DIALOG_TAG).assertIsDisplayed()
+        focused("Kal")
+        press(Key.DirectionUp)
+        focused("Kal") // Focus cannot escape.
+        press(Key.DirectionDown)
+        focused("Kal")
+        press(Key.DirectionLeft)
+        focused("Çık")
+        press(Key.DirectionRight)
+        focused("Kal")
+        press(Key.Back) // Dismisses dialog without exiting.
+        compose.onNodeWithTag(EXIT_DIALOG_TAG).assertDoesNotExist()
         assertEquals(emptyList<String>(), events)
-        compose.mainClock.advanceTimeBy(1_000)
+
         press(Key.Back)
+        focused("Kal")
+        press(Key.DirectionLeft)
+        focused("Çık")
+        press(Key.DirectionCenter)
         assertEquals(listOf("exit"), events)
     }
 
@@ -848,16 +860,16 @@ class TvScreensTest {
     }
 
     @Test
-    fun openPanel_hidesInfoBarAndExitHint() {
+    fun openPanel_hidesInfoBarAndExitDialogBlocksKeys() {
         showPlayer()
         infoBar().assertIsDisplayed()
         press(Key.Back)
-        compose.onNodeWithText(EXIT_HINT).assertIsDisplayed()
+        compose.onNodeWithTag(EXIT_DIALOG_TAG).assertIsDisplayed()
+        focused("Kal")
+        press(Key.Back)
+        compose.onNodeWithTag(EXIT_DIALOG_TAG).assertDoesNotExist()
         press(Key.DirectionLeft)
         infoBar().assertDoesNotExist()
-        compose.onNodeWithText(EXIT_HINT).assertDoesNotExist()
-        press(Key.Back) // Closes the drawer; the earlier press must not count towards leaving.
-        press(Key.Back)
         assertFalse("exit" in events)
     }
 
@@ -865,9 +877,42 @@ class TvScreensTest {
     fun retrying_isAnnouncedWithoutTakingTheKeys() {
         playback = PlaybackState.Retrying(channel("u12"))
         showPlayer()
-        compose.onNodeWithText("Yayın bağlanıyor", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Kanal açılıyor, lütfen bekleyin...").assertIsDisplayed()
         press(Key.DirectionUp)
         assertEquals(listOf("next"), events)
+    }
+
+    // -------------------------------------------------------------- PR-2
+
+    @Test
+    fun numberKeys_zapToOrderedFavoriteWithOsd_andShowEmptySlotOsd() {
+        favorites = setOf("u0", "u2")
+        compose.mainClock.autoAdvance = false
+        showPlayer()
+        nextFrame()
+
+        press(Key.One)
+        assertEquals(listOf("zap u0"), events)
+        compose.onNodeWithTag(NUMBER_OSD_TAG).assertIsDisplayed().assert(hasText("1 · Ulusal 0"))
+        compose.mainClock.advanceTimeBy(2_100)
+        nextFrame()
+        compose.onNodeWithTag(NUMBER_OSD_TAG).assertDoesNotExist()
+
+        press(Key.Five)
+        assertEquals(listOf("zap u0"), events) // Unchanged channel.
+        compose.onNodeWithTag(NUMBER_OSD_TAG).assertIsDisplayed().assert(hasText("Favori 5 boş"))
+    }
+
+    @Test
+    fun cornerClock_showsAlongsideMutedBadgeWithoutCollision() {
+        showClock = true
+        muted = true
+        showPlayer()
+        val clockBounds = compose.onNodeWithTag(CLOCK_BADGE_TAG).assertIsDisplayed()
+            .run { fetchSemanticsNode().boundsInRoot }
+        val mutedBounds = badge().assertIsDisplayed()
+            .run { fetchSemanticsNode().boundsInRoot }
+        assertTrue("clock sits cleanly to the left of muted badge", clockBounds.right <= mutedBounds.left)
     }
 
     // ----------------------------------------------- Finger instead of remote
@@ -1022,18 +1067,18 @@ class TvScreensTest {
 
     @Composable
     private fun Player() {
-        SadeTvTvTheme(theme) {
+        SadeTvTvTheme(theme, largeUi = largeUi) {
             val visible = when (category) {
                 "ulusal" -> national
                 "haber" -> if (newsEmpty) emptyList() else news
                 else -> emptyList()
-            }
-            val all = national + news + ui("s1", "Sözcü TV")
+            }.map { it.copy(isFavorite = it.id in favorites) }
+            val all = (national + news + ui("s1", "Sözcü TV")).map { it.copy(isFavorite = it.id in favorites) }
             val channel = all.first { it.id == current }
             TvPlayerScreen(
                 state = PlayerUiState(
-                    playback, channel.copy(isFavorite = current in favorites).onAir(), national, PlaybackMode.TV, quality, aspect,
-                    QualityPolicy.TV, muted,
+                    playback, channel.onAir(), national, PlaybackMode.TV, quality, aspect,
+                    QualityPolicy.TV, muted, largeUiMode = largeUi, showClockOverlay = showClock,
                 ),
                 home = HomeUiState(false, CATEGORIES, category, visible, all),
                 schedule = scheduleOverride ?: scheduleFor?.let { ScheduleUi(it, programs(it)) },
@@ -1041,7 +1086,11 @@ class TvScreensTest {
                 actions = playerActions,
                 video = { },
                 settings = { refocus, onClose ->
-                    TvSettingsScreen(settings.copy(themeMode = theme), settingsActions(onClose), refocus)
+                    TvSettingsScreen(
+                        settings.copy(themeMode = theme, largeUiMode = largeUi, showClockOverlay = showClock),
+                        settingsActions(onClose),
+                        refocus,
+                    )
                 },
                 clock = { now },
             )
@@ -1099,6 +1148,14 @@ class TvScreensTest {
         override fun onLanguage(language: AppLanguage) { events += "language $language" }
         override fun onThemeMode(mode: ThemeMode) = playerActions.onThemeMode(mode)
         override fun onUiMode(mode: UiMode) { events += "mode $mode" }
+        override fun onLargeUiMode(enabled: Boolean) {
+            events += "largeUi $enabled"
+            largeUi = enabled
+        }
+        override fun onShowClockOverlay(enabled: Boolean) {
+            events += "clock $enabled"
+            showClock = enabled
+        }
         override fun onSaveRemoteUrl(url: String) { events += "remote $url" }
         override fun onRefresh() { events += "refresh" }
         override fun onExternalEnabled(enabled: Boolean) { events += "external $enabled" }
@@ -1198,7 +1255,6 @@ class TvScreensTest {
     }
 
     private companion object {
-        const val EXIT_HINT = "Çıkmak için tekrar Geri tuşuna basın"
         const val MINUTE = 60_000L
         val START = Instant.parse("2026-12-27T17:00:00Z").toEpochMilli()
         val CATEGORIES = listOf(

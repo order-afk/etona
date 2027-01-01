@@ -182,6 +182,18 @@ private fun MainPage(
         checked = state.audioBoostEnabled,
         onToggle = actions::onAudioBoostEnabled,
     )
+    TvSwitchRow(
+        title = R.string.large_ui_title,
+        hint = R.string.large_ui_hint,
+        checked = state.largeUiMode,
+        onToggle = actions::onLargeUiMode,
+    )
+    TvSwitchRow(
+        title = R.string.clock_overlay_title,
+        hint = R.string.clock_overlay_hint,
+        checked = state.showClockOverlay,
+        onToggle = actions::onShowClockOverlay,
+    )
 
     SectionTitle(R.string.channel_source)
     AddressEntry(state.remoteConfigUrl, entryFocus(SettingsPage.REMOTE_URL)) { onOpen(SettingsPage.REMOTE_URL) }

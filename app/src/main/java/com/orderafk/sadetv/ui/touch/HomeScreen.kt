@@ -77,11 +77,14 @@ private const val TABLET_MIN_WIDTH_DP = 520
 
 internal fun isTablet(smallestWidthDp: Int) = smallestWidthDp >= TABLET_MIN_WIDTH_DP
 
-/** SPEC §4.1: 2 columns on phones, 3 portrait / 4 landscape on tablets. */
-internal fun gridColumns(smallestWidthDp: Int, isLandscape: Boolean): Int = when {
-    !isTablet(smallestWidthDp) -> 2
-    isLandscape -> 4
-    else -> 3
+/** SPEC §4.1: 2 columns on phones, 3 portrait / 4 landscape on tablets. Large UI reduces by 1. */
+internal fun gridColumns(smallestWidthDp: Int, isLandscape: Boolean, largeUi: Boolean = false): Int {
+    val base = when {
+        !isTablet(smallestWidthDp) -> 2
+        isLandscape -> 4
+        else -> 3
+    }
+    return if (largeUi) (base - 1).coerceAtLeast(1) else base
 }
 
 @Composable
@@ -92,6 +95,7 @@ internal fun HomeScreen(
     onOpenChannel: (String) -> Unit,
     onToggleTheme: () -> Unit,
     onOpenSettings: () -> Unit,
+    onExit: () -> Unit = {},
 ) {
     // Null while the search is closed.
     var query by rememberSaveable { mutableStateOf<String?>(null) }
@@ -111,6 +115,7 @@ internal fun HomeScreen(
             onToggleSearch = { query = if (query == null) "" else null },
             onToggleTheme = onToggleTheme,
             onOpenSettings = onOpenSettings,
+            onExit = onExit,
         )
         query?.let { text -> SearchBar(text) { query = it } }
         if (state.isLoading) {
@@ -208,10 +213,12 @@ private fun TopBar(
     onToggleSearch: () -> Unit,
     onToggleTheme: () -> Unit,
     onOpenSettings: () -> Unit,
+    onExit: () -> Unit,
 ) {
+    val largeUi = LocalLargeUi.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -219,6 +226,8 @@ private fun TopBar(
             modifier = Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         LargeIconButton(
             icon = R.drawable.ic_search,
@@ -232,6 +241,31 @@ private fun TopBar(
             onClick = onToggleTheme,
         )
         LargeIconButton(R.drawable.ic_settings, stringResource(R.string.settings), onOpenSettings)
+        Surface(
+            onClick = onExit,
+            modifier = Modifier.heightIn(min = if (largeUi) SadeTvDimens.MinTouchTarget else 48.dp)
+                .widthIn(min = 48.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_power),
+                    contentDescription = null,
+                    modifier = Modifier.size(if (largeUi) 22.dp else 18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.close),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -292,10 +326,12 @@ private fun ChannelGrid(
     showStars: Boolean,
     onOpenChannel: (String) -> Unit,
 ) {
+    val largeUi = LocalLargeUi.current
     val window = LocalWindowInfo.current.containerSize
     val columns = gridColumns(
         smallestWidthDp = LocalConfiguration.current.smallestScreenWidthDp,
         isLandscape = window.width > window.height,
+        largeUi = largeUi,
     )
     // Without any program data the line disappears; with some, rows stay aligned.
     val hasPrograms = remember(channels) { channels.any { it.now != null } }
@@ -313,6 +349,7 @@ private fun ChannelGrid(
                 channel = channel,
                 reserveProgramLine = hasPrograms,
                 showStar = showStars && channel.isFavorite,
+                largeUi = largeUi,
                 onOpen = onOpenChannel,
             )
         }
@@ -324,33 +361,39 @@ private fun ChannelCard(
     channel: ChannelUi,
     reserveProgramLine: Boolean,
     showStar: Boolean,
+    largeUi: Boolean,
     onOpen: (String) -> Unit,
 ) {
     val openLabel = stringResource(R.string.open_channel)
+    val minHeight = SadeTvDimens.minTouchTarget(largeUi)
     Surface(
         onClick = { onOpen(channel.id) },
-        modifier = Modifier.fillMaxWidth().semantics { onClick(label = openLabel, action = null) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = minHeight)
+            .semantics { onClick(label = openLabel, action = null) },
         shape = CardShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(10.dp)) {
+        Column(Modifier.padding(if (largeUi) 14.dp else 10.dp)) {
             ChannelLogo(
                 name = channel.name,
                 logo = channel.logo,
                 monogramStyle = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.fillMaxWidth().height(84.dp),
+                modifier = Modifier.fillMaxWidth().height(if (largeUi) 104.dp else 84.dp),
             )
             Row(
                 // The minimum keeps cards with and without a star equally high.
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = if (largeUi) 28.dp else 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = channel.name,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall, // 18sp bold
+                    style = if (largeUi) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -358,7 +401,7 @@ private fun ChannelCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_star),
                         contentDescription = stringResource(R.string.is_favorite),
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(if (largeUi) 28.dp else 22.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -366,8 +409,8 @@ private fun ChannelCard(
             if (reserveProgramLine) {
                 Text(
                     text = channel.now?.let { stringResource(R.string.now_playing, it) }.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = if (largeUi) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                    color = if (largeUi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

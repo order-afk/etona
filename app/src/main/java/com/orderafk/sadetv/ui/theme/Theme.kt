@@ -3,6 +3,7 @@ package com.orderafk.sadetv.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import com.orderafk.sadetv.data.settings.ThemeMode
@@ -24,15 +25,19 @@ fun paletteFor(dark: Boolean): PaletteTokens =
 @Composable
 fun SadeTvTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    largeUi: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark()
     val scheme = remember(dark) { paletteFor(dark).toMaterialScheme(dark) }
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = SadeTvTypography,
-        content = content,
-    )
+    val typography = if (largeUi) SadeTvLargeTypography else SadeTvTypography
+    CompositionLocalProvider(LocalLargeUi provides largeUi) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = typography,
+            content = content,
+        )
+    }
 }
 
 /**
@@ -43,13 +48,18 @@ fun SadeTvTheme(
 @Composable
 fun SadeTvTvTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    largeUi: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark()
     val palette = paletteFor(dark)
     val tvScheme = remember(dark) { palette.toTvScheme(dark) }
     val m3Scheme = remember(dark) { palette.toMaterialScheme(dark) }
-    TvMaterialTheme(colorScheme = tvScheme, typography = SadeTvTvTypography) {
-        MaterialTheme(colorScheme = m3Scheme, typography = SadeTvTypography, content = content)
+    val typography = if (largeUi) SadeTvLargeTypography else SadeTvTypography
+    val tvTypography = if (largeUi) SadeTvLargeTvTypography else SadeTvTvTypography
+    CompositionLocalProvider(LocalLargeUi provides largeUi) {
+        TvMaterialTheme(colorScheme = tvScheme, typography = tvTypography) {
+            MaterialTheme(colorScheme = m3Scheme, typography = typography, content = content)
+        }
     }
 }

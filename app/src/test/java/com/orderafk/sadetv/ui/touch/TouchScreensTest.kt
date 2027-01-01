@@ -53,6 +53,7 @@ import com.orderafk.sadetv.player.FailureReason
 import com.orderafk.sadetv.player.PlaybackAction
 import com.orderafk.sadetv.player.PlaybackState
 import com.orderafk.sadetv.player.QualityPolicy
+import com.orderafk.sadetv.ui.CLOCK_BADGE_TAG
 import com.orderafk.sadetv.ui.CategoryUi
 import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
@@ -196,10 +197,10 @@ class TouchScreensTest {
             compose.onNodeWithText(shape).assertIsSelected()
         }
         compose.onNodeWithText("Az internet (480p)").performClick()
-        compose.onNodeWithText("Kapat").assertIsDisplayed()
+        assertEquals(2, compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().size)
         assertEquals(listOf("aspect ZOOM", "aspect FILL", "aspect FIT", "quality P480"), events)
         pressBack()
-        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().size)
         assertFalse("exit" in events)
     }
 
@@ -262,7 +263,7 @@ class TouchScreensTest {
         compose.mainClock.autoAdvance = false
         showPlayer(PlaybackState.Playing(CHANNEL))
         nextFrame()
-        val buttons = compose.onNodeWithText("Geri").getUnclippedBoundsInRoot()
+        val buttons = compose.onNodeWithText("Kanallar").getUnclippedBoundsInRoot()
         val name = compose.onNodeWithText("Kanal 0").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Below the buttons", name.top >= buttons.bottom)
 
@@ -367,15 +368,15 @@ class TouchScreensTest {
 
         controls("Kanal Listesi").performClick()
         compose.onNodeWithText("Kanal 3").performClick()
-        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().size)
 
         controls("Görüntü ve kalite").performClick()
         compose.onNodeWithText("Otomatik (önerilen)").assertExists()
         compose.onNodeWithText("1080p", substring = true).assertDoesNotExist()
         compose.onNodeWithText("480p", substring = true).performClick()
-        compose.onNodeWithText("Kapat").performClick()
+        compose.onAllNodes(hasText("Kapat"))[1].performClick()
 
-        compose.onNodeWithText("Geri").assertHeightIsAtLeast(56.dp).performClick()
+        compose.onNodeWithText("Kanallar").assertHeightIsAtLeast(56.dp).performClick()
         assertEquals(listOf("previous", "favorite c0", "zap c3", "quality P480", "exit"), events)
     }
 
@@ -395,7 +396,7 @@ class TouchScreensTest {
         showPlayer(PlaybackState.Playing(CHANNEL))
         controls("Kanal Listesi").performClick()
         pressBack()
-        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().size)
         assertTrue(events.isEmpty())
         pressBack()
         assertEquals(listOf("exit"), events)
@@ -463,7 +464,7 @@ class TouchScreensTest {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, orientation())
         val waysBack = listOf(
             { compose.onNodeWithText("Küçült").performClick(); Unit },
-            { compose.onNodeWithText("Geri").performClick(); Unit },
+            { compose.onNodeWithText("Kanallar").performClick(); Unit },
             { pressBack() },
         )
         for (back in waysBack) {
@@ -484,7 +485,7 @@ class TouchScreensTest {
         enlarge()
         controls("Görüntü ve kalite").performClick()
         pressBack()
-        compose.onNodeWithText("Kapat").assertDoesNotExist()
+        assertEquals(1, compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().size)
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, orientation())
     }
 
@@ -604,12 +605,82 @@ class TouchScreensTest {
         assertEquals(listOf("mode TV"), events)
     }
 
+    // -------------------------------------------------------------- PR-2
+
+    @Test
+    fun home_topBarCloseButtonCallsOnExit() {
+        showHome(HomeUiState(false, CATEGORIES, "ulusal", channels))
+        compose.onNodeWithText("Kapat").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("closeApp"), events)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun player_narrowPhoneTopOverlayCloseOpensDialogWithoutSingleTapExit() {
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        compose.onNodeWithText("Kanallar").assertIsDisplayed()
+        compose.onNodeWithText("Kapat").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Televizyon kapatılsın mı?").assertIsDisplayed()
+        assertFalse("must not single-tap exit", "closeApp" in events)
+
+        compose.onNodeWithText("İzle").assertHeightIsAtLeast(56.dp).performClick()
+        compose.onNodeWithText("Televizyon kapatılsın mı?").assertDoesNotExist()
+        assertFalse("watch keeps playing", "closeApp" in events)
+
+        compose.onNodeWithText("Kapat").performClick()
+        compose.onNodeWithText("Televizyon kapatılsın mı?").assertIsDisplayed()
+        // Inside the AlertDialog, the confirm button is the last "Kapat" node.
+        compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().let { assertEquals(2, it.size) }
+        compose.onAllNodes(hasText("Kapat"))[1].performClick()
+        assertEquals(listOf("closeApp"), events)
+    }
+
+    @Test
+    fun player_cornerClockAppearsOnlyWhenTopOverlayHidden() {
+        compose.mainClock.autoAdvance = false
+        showClock = true
+        muted = true
+        showPlayer(PlaybackState.Playing(CHANNEL))
+        nextFrame()
+        compose.onNodeWithTag(CLOCK_BADGE_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(MUTED_BADGE_TAG).assertDoesNotExist()
+
+        compose.mainClock.advanceTimeBy(5_000)
+        nextFrame()
+        val clockBounds = compose.onNodeWithTag(CLOCK_BADGE_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val mutedBounds = compose.onNodeWithTag(MUTED_BADGE_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("clock and muted badge do not overlap", clockBounds.right <= mutedBounds.left)
+    }
+
+    @Test
+    fun player_showsCalmStatusMessagesWithoutCodes() {
+        showPlayer(PlaybackState.Connecting(CHANNEL))
+        compose.onNodeWithText("Kanal açılıyor, lütfen bekleyin...").assertIsDisplayed()
+
+        playback = PlaybackState.Failed(CHANNEL, FailureReason.OFFLINE, listOf(PlaybackAction.RETRY))
+        compose.onNodeWithText("İnternet bağlantısı yok").assertIsDisplayed()
+        compose.onNodeWithText("Tekrar Dene").assertHeightIsAtLeast(56.dp).assertIsDisplayed()
+
+        playback = PlaybackState.Failed(CHANNEL, FailureReason.ALL_STREAMS_FAILED, listOf(PlaybackAction.RETRY))
+        compose.onNodeWithText("Bu kanal şu an açılmıyor").assertIsDisplayed()
+    }
+
+    @Test
+    fun settings_largeUiAndClockTogglesReportEvents() {
+        showSettings(SettingsUiState())
+        compose.onNodeWithText("Büyük Görünüm").performScrollTo().performClick()
+        compose.onNodeWithText("Köşe Saat").performScrollTo().performClick()
+        assertEquals(listOf("largeUi true", "clock true"), events)
+    }
+
     // ------------------------------------------------------------- Helpers
 
     private var playback by mutableStateOf<PlaybackState>(PlaybackState.Idle)
 
     private var current by mutableStateOf<ChannelUi?>(channels[0])
     private var muted by mutableStateOf(false)
+    private var showClock by mutableStateOf(false)
+    private var largeUi by mutableStateOf(false)
     private var playerShown by mutableStateOf(true)
     private var aspect by mutableStateOf(AspectMode.FIT)
     private var policy = QualityPolicy.TOUCH_BASIC
@@ -619,8 +690,11 @@ class TouchScreensTest {
 
     private fun searchField() = compose.onNode(hasSetTextAction())
 
-    private fun show(content: @Composable () -> Unit) =
-        compose.setContent { LocalizedContent(AppLanguage.TURKISH) { SadeTvTheme(ThemeMode.LIGHT, content = content) } }
+    private fun show(content: @Composable () -> Unit) = compose.setContent {
+        LocalizedContent(AppLanguage.TURKISH) {
+            SadeTvTheme(ThemeMode.LIGHT, largeUi = largeUi, content = content)
+        }
+    }
 
     private fun showHome(state: HomeUiState) = show {
         HomeScreen(
@@ -630,6 +704,7 @@ class TouchScreensTest {
             onOpenChannel = { events += "open $it" },
             onToggleTheme = { events += "theme" },
             onOpenSettings = { events += "settings" },
+            onExit = { events += "closeApp" },
         )
     }
 
@@ -653,16 +728,21 @@ class TouchScreensTest {
                 events += "favorite $channelId"
                 current = current?.let { it.copy(isFavorite = !it.isFavorite) }
             }
+            override fun onShowClockOverlay(enabled: Boolean) {
+                events += "clock $enabled"
+                showClock = enabled
+            }
             override fun onPlaybackAction(action: PlaybackAction) { events += action.name }
             override fun onExit() { events += "exit" }
         }
         show {
             val state = PlayerUiState(
-                playback, current, channels, aspectMode = aspect, policy = policy, isMuted = muted,
+                playback, current, channels, aspectMode = aspect, policy = policy,
+                isMuted = muted, largeUiMode = largeUi, showClockOverlay = showClock,
             )
             val density = Density(LocalDensity.current.density, fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
-                if (playerShown) PlayerScreen(state, actions) { }
+                if (playerShown) PlayerScreen(state, actions, onCloseApp = { events += "closeApp" }) { }
             }
         }
     }
@@ -683,6 +763,8 @@ class TouchScreensTest {
                 override fun onLanguage(language: AppLanguage) { events += "language $language" }
                 override fun onThemeMode(mode: ThemeMode) { events += "theme $mode" }
                 override fun onUiMode(mode: UiMode) { events += "mode $mode" }
+                override fun onLargeUiMode(enabled: Boolean) { events += "largeUi $enabled" }
+                override fun onShowClockOverlay(enabled: Boolean) { events += "clock $enabled" }
                 override fun onSaveRemoteUrl(url: String) { events += "remote $url" }
                 override fun onRefresh() { events += "refresh" }
                 override fun onExternalEnabled(enabled: Boolean) { events += "external $enabled" }

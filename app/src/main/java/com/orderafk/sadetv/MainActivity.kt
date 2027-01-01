@@ -63,13 +63,17 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
 
+            val exitApp = {
+                viewModel.stopPlayback()
+                finishAndRemoveTask()
+            }
             LocalizedContent(state.language) {
                 when (state.mode) {
-                    PlaybackMode.TOUCH -> SadeTvTheme(state.themeMode) {
-                        TouchApp(viewModel, app.playerController, isDark)
+                    PlaybackMode.TOUCH -> SadeTvTheme(state.themeMode, largeUi = state.largeUiMode) {
+                        TouchApp(viewModel, app.playerController, isDark, onExit = exitApp)
                     }
-                    PlaybackMode.TV -> SadeTvTvTheme(state.themeMode) {
-                        TvApp(viewModel, app.playerController, onExit = ::finish)
+                    PlaybackMode.TV -> SadeTvTvTheme(state.themeMode, largeUi = state.largeUiMode) {
+                        TvApp(viewModel, app.playerController, onExit = exitApp)
                     }
                 }
             }

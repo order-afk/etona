@@ -251,6 +251,8 @@ class MainViewModel(
                 policy = policy,
                 isMuted = muted,
                 audioBoostEnabled = prefs.audioBoostEnabled,
+                largeUiMode = prefs.largeUiMode,
+                showClockOverlay = prefs.showClockOverlay,
             )
         }.whileUiActive(PlayerUiState())
 
@@ -406,6 +408,19 @@ class MainViewModel(
     fun zapTo(channelId: String) {
         val channel = playlist.value.find { it.id == channelId } ?: return
         controller.play(channel, playlist.value)
+    }
+
+    /**
+     * Switches to the ordered favorite at 1-based [slot] (1..9).
+     * Returns the chosen channel, or null if that slot is empty or out of range.
+     */
+    fun playFavoriteSlot(slot: Int): Channel? {
+        if (slot !in 1..9) return null
+        val config = catalog.value ?: return null
+        val favorites = prefs.value?.favoriteIds(config.channels).orEmpty()
+        val channel = config.channels.filter { it.id in favorites }.getOrNull(slot - 1) ?: return null
+        play(channel.id)
+        return channel
     }
 
     fun next() = controller.next()

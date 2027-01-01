@@ -13,6 +13,9 @@ class TouchLayoutTest {
         assertEquals("T8 landscape", 4, gridColumns(800, isLandscape = true))
         assertEquals("T8 at 213dpi", 4, gridColumns(601, isLandscape = true))
         assertEquals("T8 with large display size", 3, gridColumns(533, isLandscape = false))
+        assertEquals("phone portrait large UI", 1, gridColumns(393, isLandscape = false, largeUi = true))
+        assertEquals("T8 portrait large UI", 2, gridColumns(800, isLandscape = false, largeUi = true))
+        assertEquals("T8 landscape large UI", 3, gridColumns(800, isLandscape = true, largeUi = true))
     }
 
     @Test

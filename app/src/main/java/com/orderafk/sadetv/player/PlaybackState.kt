@@ -46,7 +46,7 @@ sealed interface PlaybackState {
 
     /** Short refill of a stream that was already playing. */
     data class Rebuffering(override val channel: Channel) : PlaybackState {
-        override val message = null
+        override val message = R.string.playback_rebuffering
     }
 
     /** The user paused ([byUser]), or another app took over audio for good, e.g. a video call. */

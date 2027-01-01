@@ -1,12 +1,20 @@
 package com.orderafk.sadetv.ui.theme
 
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** Whether "Büyük Görünüm" / "Large View" is active in the current theme scope. */
+val LocalLargeUi = compositionLocalOf { false }
 
 /** Shared size tokens tuned for elderly users and 10-foot viewing. */
 object SadeTvDimens {
     /** Minimum touch target for cards and buttons on phones/tablets. */
     val MinTouchTarget = 56.dp
+    val LargeMinTouchTarget = 64.dp
+
+    fun minTouchTarget(largeUi: Boolean): Dp = if (largeUi) LargeMinTouchTarget else MinTouchTarget
 
     /** TV focus indicator. */
     val TvFocusBorder = 3.dp

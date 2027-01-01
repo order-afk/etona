@@ -96,9 +96,16 @@ private enum class Panel { CHANNELS, PICTURE }
 
 /** @param video the video surface, drawn below everything else. */
 @Composable
-internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @Composable () -> Unit) {
+internal fun PlayerScreen(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    onCloseApp: () -> Unit = {},
+    clock: () -> Long = System::currentTimeMillis,
+    video: @Composable () -> Unit,
+) {
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
     // Turned sideways with "Tam ekran". Lasts until the user turns it back or leaves the player.
     var enlarged by rememberSaveable { mutableStateOf(false) }
     var interactions by remember { mutableIntStateOf(0) }
@@ -109,11 +116,11 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
     var bottomBarHeight by remember { mutableIntStateOf(0) }
 
     val playback = state.playback
-    // Nothing to watch: keep "Geri" and the channel list in reach.
+    // Nothing to watch: keep "Kanallar" and the channel list in reach.
     val pinned = playback is PlaybackState.Failed || playback is PlaybackState.Paused
 
     FullscreenEffect(keepScreenOn = !pinned && playback != PlaybackState.Idle)
-    AutoHideEffect(controlsVisible && !pinned && panel == null, interactions) { controlsVisible = false }
+    AutoHideEffect(controlsVisible && !pinned && panel == null && !confirmExit, interactions) { controlsVisible = false }
     LaunchedEffect(state.channel?.id, state.channel?.isFavorite) {
         // Not for the stored state, which arrives without anyone asking for it.
         if (starTapped) {
@@ -125,6 +132,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
     LandscapeEffect(enlarged)
     val onBack = {
         when {
+            confirmExit -> confirmExit = false
             panel != null -> panel = null
             enlarged -> enlarged = false
             else -> actions.onExit()
@@ -153,6 +161,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     actions.onToggleFavorite(id)
                 },
                 onOpenPicture = { interactions++; panel = Panel.PICTURE },
+                onRequestExit = { interactions++; confirmExit = true },
                 modifier = Modifier.align(Alignment.TopStart).onSizeChanged { topBarHeight = it.height },
             )
             BottomOverlay(
@@ -185,11 +194,19 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                         ),
                 )
             }
-        } else if (state.isMuted) {
-            MutedBadge(
-                style = MaterialTheme.typography.labelMedium,
+        } else if (state.showClockOverlay || state.isMuted) {
+            Row(
                 modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.showClockOverlay) {
+                    CornerClockBadge(style = MaterialTheme.typography.labelMedium, clock = clock)
+                }
+                if (state.isMuted) {
+                    MutedBadge(style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
 
         StatusMessage(playback, actions::onPlaybackAction)
@@ -213,10 +230,34 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     onQuality = actions::onSelectQuality,
                     audioBoostEnabled = state.audioBoostEnabled,
                     onAudioBoostEnabled = actions::onAudioBoostEnabled,
+                    showClockOverlay = state.showClockOverlay,
+                    onShowClockOverlay = actions::onShowClockOverlay,
                 )
             }
             null -> Unit
         }
+    }
+
+    if (confirmExit) {
+        // Pre-read here: LocalizedContent does not penetrate separate AlertDialog windows.
+        val title = stringResource(R.string.exit_confirm_title)
+        val confirmLabel = stringResource(R.string.close)
+        val cancelLabel = stringResource(R.string.exit_confirm_watch)
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            confirmButton = {
+                PrimaryButton(
+                    text = confirmLabel,
+                    onClick = {
+                        confirmExit = false
+                        onCloseApp()
+                    },
+                )
+            },
+            dismissButton = { SecondaryButton(cancelLabel, { confirmExit = false }) },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+            shape = CardShape,
+        )
     }
 }
 
@@ -394,6 +435,7 @@ private fun RowScope.ControlButton(
     description: String = label,
     tint: Color = Color.White,
 ) {
+    val largeUi = LocalLargeUi.current
     Surface(
         onClick = onClick,
         modifier = Modifier.weight(1f).semantics { contentDescription = description },
@@ -403,14 +445,21 @@ private fun RowScope.ControlButton(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+            modifier = Modifier
+                .heightIn(min = if (largeUi) 84.dp else 72.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(painterResource(icon), contentDescription = null, Modifier.size(32.dp), tint = tint)
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                Modifier.size(if (largeUi) 36.dp else 32.dp),
+                tint = tint,
+            )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = if (largeUi) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -73,3 +73,46 @@ val SadeTvTvTypography = TvTypography(
     labelMedium = LabelMedium,
     labelSmall = LabelSmall,
 )
+
+private fun TextStyle.scaled(factor: Float): TextStyle = copy(
+    fontSize = (fontSize.value * factor).toInt().sp,
+    lineHeight = (lineHeight.value * factor).toInt().sp,
+)
+
+private const val LARGE_UI_TEXT_SCALE = 1.2f
+
+val SadeTvLargeTypography = Typography(
+    displayLarge = DisplayLarge.scaled(LARGE_UI_TEXT_SCALE),
+    displayMedium = DisplayMedium.scaled(LARGE_UI_TEXT_SCALE),
+    displaySmall = DisplaySmall.scaled(LARGE_UI_TEXT_SCALE),
+    headlineLarge = HeadlineLarge.scaled(LARGE_UI_TEXT_SCALE),
+    headlineMedium = HeadlineMedium.scaled(LARGE_UI_TEXT_SCALE),
+    headlineSmall = HeadlineSmall.scaled(LARGE_UI_TEXT_SCALE),
+    titleLarge = TitleLarge.scaled(LARGE_UI_TEXT_SCALE),
+    titleMedium = TitleMedium.scaled(LARGE_UI_TEXT_SCALE),
+    titleSmall = TitleSmall.scaled(LARGE_UI_TEXT_SCALE),
+    bodyLarge = BodyLarge.scaled(LARGE_UI_TEXT_SCALE),
+    bodyMedium = BodyMedium.scaled(LARGE_UI_TEXT_SCALE),
+    bodySmall = BodySmall.scaled(LARGE_UI_TEXT_SCALE),
+    labelLarge = LabelLarge.scaled(LARGE_UI_TEXT_SCALE),
+    labelMedium = LabelMedium.scaled(LARGE_UI_TEXT_SCALE),
+    labelSmall = LabelSmall.scaled(LARGE_UI_TEXT_SCALE),
+)
+
+val SadeTvLargeTvTypography = TvTypography(
+    displayLarge = DisplayLarge.scaled(LARGE_UI_TEXT_SCALE),
+    displayMedium = DisplayMedium.scaled(LARGE_UI_TEXT_SCALE),
+    displaySmall = DisplaySmall.scaled(LARGE_UI_TEXT_SCALE),
+    headlineLarge = HeadlineLarge.scaled(LARGE_UI_TEXT_SCALE),
+    headlineMedium = HeadlineMedium.scaled(LARGE_UI_TEXT_SCALE),
+    headlineSmall = HeadlineSmall.scaled(LARGE_UI_TEXT_SCALE),
+    titleLarge = TitleLarge.scaled(LARGE_UI_TEXT_SCALE),
+    titleMedium = TitleMedium.scaled(LARGE_UI_TEXT_SCALE),
+    titleSmall = TitleSmall.scaled(LARGE_UI_TEXT_SCALE),
+    bodyLarge = BodyLarge.scaled(LARGE_UI_TEXT_SCALE),
+    bodyMedium = BodyMedium.scaled(LARGE_UI_TEXT_SCALE),
+    bodySmall = BodySmall.scaled(LARGE_UI_TEXT_SCALE),
+    labelLarge = LabelLarge.scaled(LARGE_UI_TEXT_SCALE),
+    labelMedium = LabelMedium.scaled(LARGE_UI_TEXT_SCALE),
+    labelSmall = LabelSmall.scaled(LARGE_UI_TEXT_SCALE),
+)
