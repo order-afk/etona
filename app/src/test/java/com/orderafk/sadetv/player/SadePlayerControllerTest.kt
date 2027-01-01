@@ -617,4 +617,115 @@ class SadePlayerControllerTest : PlayerTestCase() {
         pump(1_000)
         assertEquals(1, server.paths().count { it == "/ok.m3u8" })
     }
+
+    // --------------------------------------------------------- Audio Boost
+
+    private class FakeAudioBoost(
+        val sessionId: Int,
+        private val throwOnOps: Boolean = false,
+    ) : AudioBoostEffect {
+        val gains = mutableListOf<Int>()
+        val enabledStates = mutableListOf<Boolean>()
+        var released = false
+
+        override fun setTargetGain(gainMb: Int) {
+            if (throwOnOps) throw IllegalStateException("unsupported")
+            gains += gainMb
+        }
+
+        override fun setEnabled(enabled: Boolean) {
+            if (throwOnOps) throw IllegalStateException("unsupported")
+            enabledStates += enabled
+        }
+
+        override fun release() {
+            released = true
+            if (throwOnOps) throw IllegalStateException("unsupported")
+        }
+    }
+
+    private fun boostController(
+        created: MutableList<FakeAudioBoost>,
+        throwOnCreate: Boolean = false,
+        throwOnOps: Boolean = false,
+    ): SadePlayerController = SadePlayerController(
+        context = RuntimeEnvironment.getApplication(),
+        httpClient = { okhttp3.OkHttpClient() },
+        connectivity = connectivity,
+        metered = metered,
+        scope = scope,
+        renderersFactory = renderers,
+        audioBoostFactory = { sessionId ->
+            if (throwOnCreate) throw RuntimeException("no audiofx")
+            FakeAudioBoost(sessionId, throwOnOps).also { created += it }
+        },
+    )
+
+    @Test
+    fun audioBoost_capsAt600mB_ignoresSessionZero_andRespectsMutePauseAndRebuild() {
+        val created = mutableListOf<FakeAudioBoost>()
+        val boost = boostController(created)
+        try {
+            val ch = channel(server.audio("boost"))
+            boost.setAudioBoostEnabled(true)
+            boost.onAudioSessionIdChanged(0)
+            assertTrue("session 0 must never attach", created.isEmpty())
+
+            boost.play(ch)
+            pumpUntil("boost playing") { boost.state.value is PlaybackState.Playing }
+            boost.onAudioSessionIdChanged(42)
+            assertEquals(1, created.size)
+            assertEquals(42, created[0].sessionId)
+            assertEquals(listOf(600), created[0].gains)
+            assertEquals(true, created[0].enabledStates.last())
+
+            // Mute disables effect without releasing it
+            boost.toggleMute()
+            assertEquals(false, created[0].enabledStates.last())
+            boost.toggleMute()
+            assertEquals(true, created[0].enabledStates.last())
+
+            // Pause releases effect completely
+            boost.pause()
+            assertTrue(created[0].released)
+
+            // Resume & configure rebuild releases old effect
+            boost.resume()
+            pumpUntil("boost resumed") { boost.state.value is PlaybackState.Playing }
+            boost.onAudioSessionIdChanged(43)
+            assertEquals(2, created.size)
+            assertEquals(true, created[1].enabledStates.last())
+
+            boost.configure(PlaybackMode.TV, boost.quality)
+            assertTrue("configure rebuild must release effect", created[1].released)
+        } finally {
+            boost.release()
+        }
+        assertTrue(created.all { it.released })
+    }
+
+    @Test
+    fun audioBoost_handlesFactoryAndOperationExceptionsSafely() {
+        val created = mutableListOf<FakeAudioBoost>()
+        val failingCreate = boostController(created, throwOnCreate = true)
+        try {
+            failingCreate.setAudioBoostEnabled(true)
+            failingCreate.onAudioSessionIdChanged(7)
+            assertTrue(created.isEmpty())
+        } finally {
+            failingCreate.release()
+        }
+
+        val failingOps = boostController(created, throwOnOps = true)
+        try {
+            failingOps.setAudioBoostEnabled(true)
+            failingOps.onAudioSessionIdChanged(8)
+            assertEquals(1, created.size)
+            failingOps.toggleMute()
+            failingOps.setAudioBoostEnabled(false)
+        } finally {
+            failingOps.release()
+        }
+        assertTrue(created[0].released)
+    }
 }

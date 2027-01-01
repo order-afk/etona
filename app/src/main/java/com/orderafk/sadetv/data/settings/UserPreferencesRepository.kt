@@ -91,6 +91,17 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.ASPECT_MODE] = it.aspectMode().next().name }
     }
 
+    suspend fun setFavoritesOnlyMode(enabled: Boolean) = set(Keys.FAVORITES_ONLY_MODE, enabled)
+
+    suspend fun setAudioBoostEnabled(enabled: Boolean) = set(Keys.AUDIO_BOOST_ENABLED, enabled)
+
+    suspend fun setLargeUiMode(enabled: Boolean) = set(Keys.LARGE_UI_MODE, enabled)
+
+    suspend fun setShowClockOverlay(enabled: Boolean) = set(Keys.SHOW_CLOCK_OVERLAY, enabled)
+
+    suspend fun setAutoPlayLastChannelOnTouch(enabled: Boolean) =
+        set(Keys.AUTO_PLAY_LAST_CHANNEL_ON_TOUCH, enabled)
+
     /** Restores every setting but the language. Favorites and the last channel are personal data and stay too. */
     suspend fun resetSettings() {
         dataStore.edit { prefs ->
@@ -120,6 +131,11 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         touchQuality = VideoQuality.entries.named(prefs[Keys.TOUCH_QUALITY]) ?: VideoQuality.AUTO,
         tvQuality = VideoQuality.TV_OPTIONS.named(prefs[Keys.TV_QUALITY]) ?: VideoQuality.AUTO,
         aspectMode = prefs.aspectMode(),
+        favoritesOnlyMode = prefs[Keys.FAVORITES_ONLY_MODE] ?: false,
+        audioBoostEnabled = prefs[Keys.AUDIO_BOOST_ENABLED] ?: false,
+        largeUiMode = prefs[Keys.LARGE_UI_MODE] ?: false,
+        showClockOverlay = prefs[Keys.SHOW_CLOCK_OVERLAY] ?: false,
+        autoPlayLastChannelOnTouch = prefs[Keys.AUTO_PLAY_LAST_CHANNEL_ON_TOUCH] ?: false,
     )
 
     private fun Preferences.aspectMode() = AspectMode.entries.named(this[Keys.ASPECT_MODE]) ?: AspectMode.FIT
@@ -138,5 +154,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val TOUCH_QUALITY = stringPreferencesKey("touch_quality")
         val TV_QUALITY = stringPreferencesKey("tv_quality")
         val ASPECT_MODE = stringPreferencesKey("aspect_mode")
+        val FAVORITES_ONLY_MODE = booleanPreferencesKey("favorites_only_mode")
+        val AUDIO_BOOST_ENABLED = booleanPreferencesKey("audio_boost_enabled")
+        val LARGE_UI_MODE = booleanPreferencesKey("large_ui_mode")
+        val SHOW_CLOCK_OVERLAY = booleanPreferencesKey("show_clock_overlay")
+        val AUTO_PLAY_LAST_CHANNEL_ON_TOUCH = booleanPreferencesKey("auto_play_last_channel_on_touch")
     }
 }

@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +34,7 @@ import com.orderafk.sadetv.ui.label
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 
 /**
- * Picture shape and quality, for the side panel. A choice leaves the panel open,
+ * Picture shape, quality and audio boost, for the side panel. A choice leaves the panel open,
  * so that the mark and the picture beside it show the result.
  */
 @Composable
@@ -42,6 +44,8 @@ internal fun PicturePanel(
     options: List<VideoQuality>,
     onAspectMode: (AspectMode) -> Unit,
     onQuality: (VideoQuality) -> Unit,
+    audioBoostEnabled: Boolean = false,
+    onAudioBoostEnabled: (Boolean) -> Unit = {},
 ) {
     // Taller than a phone held sideways.
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -66,6 +70,27 @@ internal fun PicturePanel(
                     Text(stringResource(option.label), style = MaterialTheme.typography.titleMedium)
                 }
             }
+        }
+        SectionTitle(stringResource(R.string.audio_boost_title))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SadeTvDimens.MinTouchTarget)
+                .toggleable(
+                    value = audioBoostEnabled,
+                    role = Role.Switch,
+                    onValueChange = onAudioBoostEnabled,
+                )
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.audio_boost_hint),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Switch(checked = audioBoostEnabled, onCheckedChange = null)
         }
     }
 }

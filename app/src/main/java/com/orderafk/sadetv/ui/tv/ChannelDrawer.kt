@@ -226,6 +226,13 @@ private fun ChannelBrowser(
                     onUp = { searchFocus.tryRequestFocus() },
                     onDown = { scope.launch { focusTargetRow() } },
                 )
+                if (state.favoritesOnlyEmptyFallback) {
+                    Text(
+                        text = stringResource(R.string.favorites_only_fallback_hint),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (state.channels.isEmpty()) {
                     val favorites = state.selectedCategoryId == FAVORITES_CATEGORY_ID
                     Text(

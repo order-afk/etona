@@ -98,6 +98,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                     selected = state.uiMode,
                     onSelect = actions::onUiMode,
                 )
+                EaseOfUseSection(state, actions)
                 ChannelSourceSection(state, actions)
                 ExternalSection(state, actions)
                 SecondaryButton(
@@ -177,6 +178,60 @@ private fun <T> ChoiceSection(
                 Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
             }
         }
+    }
+}
+
+@Composable
+private fun EaseOfUseSection(state: SettingsUiState, actions: SettingsActions) = Section(R.string.ease_of_use) {
+    ToggleRow(
+        title = R.string.favorites_only_title,
+        hint = R.string.favorites_only_hint,
+        checked = state.favoritesOnlyMode,
+        onToggle = actions::onFavoritesOnlyMode,
+    )
+    ToggleRow(
+        title = R.string.audio_boost_title,
+        hint = R.string.audio_boost_hint,
+        checked = state.audioBoostEnabled,
+        onToggle = actions::onAudioBoostEnabled,
+    )
+    ToggleRow(
+        title = R.string.auto_play_last_touch_title,
+        hint = R.string.auto_play_last_touch_hint,
+        checked = state.autoPlayLastChannelOnTouch,
+        onToggle = actions::onAutoPlayLastChannelOnTouch,
+    )
+}
+
+@Composable
+private fun ToggleRow(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = SadeTvDimens.MinTouchTarget)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onToggle,
+            )
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

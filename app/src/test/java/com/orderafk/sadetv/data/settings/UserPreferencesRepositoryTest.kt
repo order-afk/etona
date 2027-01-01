@@ -192,4 +192,38 @@ class UserPreferencesRepositoryTest {
         assertEquals(VideoQuality.AUTO, current().tvQuality)
         assertEquals(ThemeMode.SYSTEM, current().themeMode)
     }
+
+    @Test
+    fun accessibilityFlags_defaultFalse_persistAndReset() = runBlocking {
+        val defaults = current()
+        assertFalse(defaults.favoritesOnlyMode)
+        assertFalse(defaults.audioBoostEnabled)
+        assertFalse(defaults.largeUiMode)
+        assertFalse(defaults.showClockOverlay)
+        assertFalse(defaults.autoPlayLastChannelOnTouch)
+
+        repository.setFavoritesOnlyMode(true)
+        repository.setAudioBoostEnabled(true)
+        repository.setLargeUiMode(true)
+        repository.setShowClockOverlay(true)
+        repository.setAutoPlayLastChannelOnTouch(true)
+
+        job.cancelAndJoin()
+        open()
+
+        val saved = current()
+        assertTrue(saved.favoritesOnlyMode)
+        assertTrue(saved.audioBoostEnabled)
+        assertTrue(saved.largeUiMode)
+        assertTrue(saved.showClockOverlay)
+        assertTrue(saved.autoPlayLastChannelOnTouch)
+
+        repository.resetSettings()
+        val reset = current()
+        assertFalse(reset.favoritesOnlyMode)
+        assertFalse(reset.audioBoostEnabled)
+        assertFalse(reset.largeUiMode)
+        assertFalse(reset.showClockOverlay)
+        assertFalse(reset.autoPlayLastChannelOnTouch)
+    }
 }

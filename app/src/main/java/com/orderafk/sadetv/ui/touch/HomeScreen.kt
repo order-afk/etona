@@ -123,6 +123,21 @@ internal fun HomeScreen(
             return@Column
         }
         CategoryChips(state.categories, state.selectedCategoryId, onSelectCategory)
+        if (state.favoritesOnlyEmptyFallback) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = CardShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Text(
+                    text = stringResource(R.string.favorites_only_fallback_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (state.channels.isEmpty()) {
             val favorites = state.selectedCategoryId == FAVORITES_CATEGORY_ID
             CenteredMessage(stringResource(if (favorites) R.string.favorites_empty else R.string.category_empty))

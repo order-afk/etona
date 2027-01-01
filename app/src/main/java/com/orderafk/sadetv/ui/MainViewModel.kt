@@ -108,7 +108,17 @@ class MainViewModel(
         try { preferences.settleLanguage(isUpdate) } catch (_: IOException) { }
         emitAll(preferences.preferences)
     }
-        .map { AppUiState(it.language ?: AppLanguage.TURKISH, it.themeMode, resolveMode(it.uiMode, isTelevision)) }
+        .map {
+            AppUiState(
+                language = it.language ?: AppLanguage.TURKISH,
+                themeMode = it.themeMode,
+                mode = resolveMode(it.uiMode, isTelevision),
+                autoPlayLastChannelOnTouch = it.autoPlayLastChannelOnTouch,
+                lastWatchedChannelId = it.lastWatchedChannelId,
+                largeUiMode = it.largeUiMode,
+                showClockOverlay = it.showClockOverlay,
+            )
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The time, at once and then with every full minute. */
@@ -162,8 +172,27 @@ class MainViewModel(
         }.flowOn(computeDispatcher).whileUiActive(emptyMap())
 
     val home: StateFlow<HomeUiState> =
-        combine(catalog.filterNotNull(), channelModels, selectedCategory) { config, models, selected ->
+        combine(
+            catalog.filterNotNull(),
+            channelModels,
+            selectedCategory,
+            prefs.filterNotNull().map { it.favoritesOnlyMode }.distinctUntilChanged(),
+        ) { config, models, selected, favoritesOnly ->
             if (models.isEmpty()) return@combine HomeUiState()
+            val allModels = config.channels.mapNotNull { models[it.id] }
+            val favModels = allModels.filter { it.isFavorite }
+            if (favoritesOnly && favModels.isNotEmpty()) {
+                return@combine HomeUiState(
+                    isLoading = false,
+                    categories = listOf(CategoryUi(FAVORITES_CATEGORY_ID, null)),
+                    selectedCategoryId = FAVORITES_CATEGORY_ID,
+                    channels = favModels,
+                    allChannels = favModels,
+                    favoritesOnlyMode = true,
+                    favoritesOnlyEmptyFallback = false,
+                )
+            }
+            val emptyFallback = favoritesOnly && favModels.isEmpty()
             val category = config.validCategory(selected)
             HomeUiState(
                 isLoading = false,
@@ -175,7 +204,9 @@ class MainViewModel(
                         if (category == FAVORITES_CATEGORY_ID) it.isFavorite else channel.categoryId == category
                     }
                 },
-                allChannels = config.channels.mapNotNull { models[it.id] },
+                allChannels = allModels,
+                favoritesOnlyMode = favoritesOnly,
+                favoritesOnlyEmptyFallback = emptyFallback,
             )
         }.flowOn(computeDispatcher).whileUiActive(HomeUiState())
 
@@ -219,6 +250,7 @@ class MainViewModel(
                 aspectMode = prefs.aspectMode,
                 policy = policy,
                 isMuted = muted,
+                audioBoostEnabled = prefs.audioBoostEnabled,
             )
         }.whileUiActive(PlayerUiState())
 
@@ -235,6 +267,11 @@ class MainViewModel(
                 externalM3uEnabled = prefs.externalM3uEnabled,
                 externalUrlRejected = messages.externalUrlRejected,
                 externalStatus = external.status,
+                favoritesOnlyMode = prefs.favoritesOnlyMode,
+                audioBoostEnabled = prefs.audioBoostEnabled,
+                largeUiMode = prefs.largeUiMode,
+                showClockOverlay = prefs.showClockOverlay,
+                autoPlayLastChannelOnTouch = prefs.autoPlayLastChannelOnTouch,
             )
         }.whileUiActive(SettingsUiState())
 
@@ -266,6 +303,21 @@ class MainViewModel(
                 controller.updateChannels(config.channels)
             }
         }
+        viewModelScope.launch {
+            combine(
+                catalog.filterNotNull(),
+                prefs.filterNotNull().map { it.favoritesOnlyMode to it.customFavorites }.distinctUntilChanged(),
+            ) { config, (favoritesOnly, _) ->
+                if (!favoritesOnly) return@combine null
+                val favorites = prefs.value?.favoriteIds(config.channels).orEmpty()
+                config.channels.filter { it.id in favorites }.takeIf { it.isNotEmpty() }
+            }.collect { favPlaylist ->
+                if (favPlaylist != null && playlist.value.isNotEmpty()) {
+                    playlist.value = favPlaylist
+                    controller.updatePlaylist(favPlaylist)
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------ Channels
@@ -282,9 +334,17 @@ class MainViewModel(
     /** Plays a channel from the home screen; the visible category becomes the playlist. */
     fun play(channelId: String) {
         val config = catalog.value ?: return
-        val channel = config.channels.find { it.id == channelId } ?: return
-        val category = config.validCategory(selectedCategory.value)
         val favorites = prefs.value?.favoriteIds(config.channels).orEmpty()
+        val favoritesOnly = prefs.value?.favoritesOnlyMode == true
+        val (effective, emptyFallback) = effectiveChannels(config.channels, favorites, favoritesOnly)
+        val channel = effective.find { it.id == channelId } ?: return
+        if (favoritesOnly && !emptyFallback) {
+            // Strict Favorites-Only: never fall back to config.channels even when count == 1.
+            playlist.value = effective
+            controller.play(channel, effective)
+            return
+        }
+        val category = config.validCategory(selectedCategory.value)
         val visible = config.channels.filter {
             if (category == FAVORITES_CATEGORY_ID) it.id in favorites else it.categoryId == category
         }
@@ -307,8 +367,9 @@ class MainViewModel(
             if (lastId != null) awaitChannel(lastId, prefs)
             if (isOn()) return@launch // The user was faster.
 
-            val channels = catalog.filterNotNull().first().channels
-            val favorites = prefs.favoriteIds(channels)
+            val allChannels = catalog.filterNotNull().first().channels
+            val favorites = prefs.favoriteIds(allChannels)
+            val (channels, _) = effectiveChannels(allChannels, favorites, prefs.favoritesOnlyMode)
             val channel = channels.find { it.id == lastId }
                 ?: channels.find { it.id in favorites }
                 ?: channels.firstOrNull()
@@ -402,6 +463,26 @@ class MainViewModel(
         viewModelScope.launch { preferences.setUiMode(mode) }
     }
 
+    fun setFavoritesOnlyMode(enabled: Boolean) {
+        viewModelScope.launch { preferences.setFavoritesOnlyMode(enabled) }
+    }
+
+    fun setAudioBoostEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferences.setAudioBoostEnabled(enabled) }
+    }
+
+    fun setLargeUiMode(enabled: Boolean) {
+        viewModelScope.launch { preferences.setLargeUiMode(enabled) }
+    }
+
+    fun setShowClockOverlay(enabled: Boolean) {
+        viewModelScope.launch { preferences.setShowClockOverlay(enabled) }
+    }
+
+    fun setAutoPlayLastChannelOnTouch(enabled: Boolean) {
+        viewModelScope.launch { preferences.setAutoPlayLastChannelOnTouch(enabled) }
+    }
+
     /** "Listeyi Şimdi Yenile": channels, external playlist and (if due) the EPG. */
     fun refreshChannels() {
         if (messages.value.refresh == RefreshStatus.RUNNING) return
@@ -486,8 +567,12 @@ class MainViewModel(
         combine(prefs.filterNotNull(), touchPolicy) { prefs, touchPolicy ->
             val mode = resolveMode(prefs.uiMode, isTelevision)
             val policy = if (mode == PlaybackMode.TV) QualityPolicy.TV else touchPolicy
-            Triple(mode, policy.offered(prefs.qualityFor(mode)), policy)
-        }.distinctUntilChanged().collect { (mode, quality, policy) -> controller.configure(mode, quality, policy) }
+            Pair(Triple(mode, policy.offered(prefs.qualityFor(mode)), policy), prefs.audioBoostEnabled)
+        }.distinctUntilChanged().collect { (config, audioBoost) ->
+            val (mode, quality, policy) = config
+            controller.configure(mode, quality, policy)
+            controller.setAudioBoostEnabled(audioBoost)
+        }
     }
 
     private suspend fun keepExternalPlaylistLoaded() {
@@ -521,6 +606,17 @@ class MainViewModel(
     }
 
     // ------------------------------------------------------------- Helpers
+
+    /** Returns effective channel list and whether favorites-only fell back due to 0 favorites. */
+    private fun effectiveChannels(
+        allChannels: List<Channel>,
+        favorites: Set<String>,
+        favoritesOnlyMode: Boolean,
+    ): Pair<List<Channel>, Boolean> {
+        if (!favoritesOnlyMode) return allChannels to false
+        val favChannels = allChannels.filter { it.id in favorites }
+        return if (favChannels.isNotEmpty()) favChannels to false else allChannels to true
+    }
 
     /** The external category disappears when the playlist is switched off. */
     private fun ChannelConfig.validCategory(id: String): String =

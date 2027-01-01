@@ -134,4 +134,14 @@
     <string name="quality_720">Net (720p)</string>
     <string name="quality_480">Az internet (480p)</string>
     <string name="quality_360">En az internet (360p)</string>
+
+    <!-- Accessibility & convenience -->
+    <string name="ease_of_use">Kolay Kullanım</string>
+    <string name="favorites_only_title">Sadece Favorilerim (Benim Kanallarım)</string>
+    <string name="favorites_only_hint">Açıkken yalnızca favori kanallarınız gösterilir.</string>
+    <string name="favorites_only_fallback_hint">Henüz favori kanalınız olmadığı için tüm kanallar gösteriliyor.</string>
+    <string name="audio_boost_title">Ses Yükseltme (+6 dB)</string>
+    <string name="audio_boost_hint">Sessiz yayınları biraz daha duyulur yapar. Cihaz sesini değiştirmez.</string>
+    <string name="auto_play_last_touch_title">Açılışta son kanalı oynat</string>
+    <string name="auto_play_last_touch_hint">Uygulama açılınca doğrudan son izlediğiniz kanal açılır.</string>
 </resources>

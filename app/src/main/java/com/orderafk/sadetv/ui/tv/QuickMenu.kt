@@ -134,6 +134,14 @@ internal fun QuickMenu(
                             )
                         }
                         MenuEntry(
+                            icon = R.drawable.ic_volume_on,
+                            label = stringResource(R.string.audio_boost_title),
+                            value = stringResource(
+                                if (state.audioBoostEnabled) R.string.switched_on else R.string.switched_off,
+                            ),
+                            onClick = { actions.onAudioBoostEnabled(!state.audioBoostEnabled) },
+                        )
+                        MenuEntry(
                             icon = R.drawable.ic_dark_mode,
                             label = stringResource(R.string.theme),
                             value = stringResource(THEME_OPTIONS.first { it.first == themeMode }.second),
