@@ -134,6 +134,7 @@ o zaman sesi menüden kapatabilirsiniz.
 | **Kalite** | Ekrana, belleğe ve internete göre kendisi seçer, isterseniz siz seçersiniz. Televizyonda en çok 1080p, telefon ve tablette en çok 1440p. |
 | **Görünüm** | Açık, koyu veya cihazın ayarı. |
 | **Dil** | Türkçe veya İngilizce. Kanal ve program adları değişmez. |
+| **Kolay kullanım** | Sadece Favorilerim (Benim Kanallarım), Büyük Görünüm, Ses Yükseltme (+6 dB), köşe saat, telefonda açılışta son kanalı oynatma, sağ üstte Kapat düğmesi ve TV kumandasında `1–9` ile ilk 9 favoriye geçiş. |
 | **Kendi listeniz** | Bir M3U adresi eklerseniz kanalları “Harici” bölümünde çıkar. |
 
 ## Kurulum
