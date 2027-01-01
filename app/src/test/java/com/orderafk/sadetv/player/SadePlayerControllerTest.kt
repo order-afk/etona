@@ -673,31 +673,39 @@ class SadePlayerControllerTest : PlayerTestCase() {
 
             boost.play(ch)
             pumpUntil("boost playing") { boost.state.value is PlaybackState.Playing }
+            val beforeSessionChange = created.size
             boost.onAudioSessionIdChanged(42)
-            assertEquals(1, created.size)
-            assertEquals(42, created[0].sessionId)
-            assertEquals(listOf(600), created[0].gains)
-            assertEquals(true, created[0].enabledStates.last())
+            assertEquals(beforeSessionChange + 1, created.size)
+            if (beforeSessionChange > 0) {
+                assertTrue("previous session effect must be released", created[beforeSessionChange - 1].released)
+            }
+            val effect42 = created.last()
+            assertEquals(42, effect42.sessionId)
+            assertEquals(listOf(600), effect42.gains)
+            assertEquals(true, effect42.enabledStates.last())
 
             // Mute disables effect without releasing it
             boost.toggleMute()
-            assertEquals(false, created[0].enabledStates.last())
+            assertEquals(false, effect42.enabledStates.last())
             boost.toggleMute()
-            assertEquals(true, created[0].enabledStates.last())
+            assertEquals(true, effect42.enabledStates.last())
 
             // Pause releases effect completely
             boost.pause()
-            assertTrue(created[0].released)
+            assertTrue(effect42.released)
 
             // Resume & configure rebuild releases old effect
             boost.resume()
             pumpUntil("boost resumed") { boost.state.value is PlaybackState.Playing }
+            val beforeResumeChange = created.size
             boost.onAudioSessionIdChanged(43)
-            assertEquals(2, created.size)
-            assertEquals(true, created[1].enabledStates.last())
+            assertEquals(beforeResumeChange + 1, created.size)
+            val effect43 = created.last()
+            assertEquals(43, effect43.sessionId)
+            assertEquals(true, effect43.enabledStates.last())
 
             boost.configure(PlaybackMode.TV, boost.quality)
-            assertTrue("configure rebuild must release effect", created[1].released)
+            assertTrue("configure rebuild must release effect", effect43.released)
         } finally {
             boost.release()
         }

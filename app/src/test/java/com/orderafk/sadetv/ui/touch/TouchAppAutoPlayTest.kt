@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
 import com.orderafk.sadetv.data.channels.ChannelRepository
 import com.orderafk.sadetv.data.epg.EpgDatabase
@@ -146,7 +147,7 @@ class TouchAppAutoPlayTest {
         )
 
         compose.setContent {
-            val state = model.app.value ?: return@setContent
+            val state = model.app.collectAsStateWithLifecycle().value ?: return@setContent
             LocalizedContent(state.language) {
                 SadeTvTheme(state.themeMode) {
                     TouchApp(model, controller, isDarkTheme = false)

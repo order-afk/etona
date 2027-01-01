@@ -720,6 +720,7 @@ class MainViewModelTest {
 
     @Test
     fun favoritesOnly_withSingleFavorite_filtersSearchAndDoesNotFallbackOnZap() {
+        server.audio("a")
         start()
         model.toggleFavorite("c")
         await("single fav") { shown() == listOf("a") }
@@ -741,6 +742,8 @@ class MainViewModelTest {
 
     @Test
     fun favoritesOnly_withMultipleFavorites_restrictsHomeSearchAndZapping() {
+        server.audio("a")
+        server.audio("c")
         start()
         model.setFavoritesOnlyMode(true)
         await("multi fav only") {

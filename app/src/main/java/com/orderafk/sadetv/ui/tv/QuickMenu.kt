@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +45,7 @@ private enum class MenuPage { MAIN, QUALITY, THEME }
 
 internal val QuickMenuWidth = 380.dp
 
-/** Pause, sound, quality, picture shape, favorite, theme and settings, over the running picture. */
+/** Pause, sound, quality, picture shape, favorite, audio boost, theme and settings, over the running picture. */
 @Composable
 internal fun QuickMenu(
     state: PlayerUiState,
@@ -77,8 +79,9 @@ internal fun QuickMenu(
                     .width(QuickMenuWidth)
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = PANEL_ALPHA))
                     .blockTaps()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val title = when (page) {
                     MenuPage.MAIN -> R.string.quick_menu
