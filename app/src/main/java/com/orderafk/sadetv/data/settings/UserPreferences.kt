@@ -58,6 +58,11 @@ data class UserPreferences(
     val touchQuality: VideoQuality = VideoQuality.AUTO,
     val tvQuality: VideoQuality = VideoQuality.AUTO,
     val aspectMode: AspectMode = AspectMode.FIT,
+    val favoritesOnlyMode: Boolean = false,
+    val audioBoostEnabled: Boolean = false,
+    val largeUiMode: Boolean = false,
+    val showClockOverlay: Boolean = false,
+    val autoPlayLastChannelOnTouch: Boolean = false,
 ) {
     /** The URL to load, or null while the external playlist is off or unset. */
     val activeM3uUrl: String?

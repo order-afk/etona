@@ -129,4 +129,14 @@
     <string name="quality_720">Sharp (720p)</string>
     <string name="quality_480">Less data (480p)</string>
     <string name="quality_360">Least data (360p)</string>
+
+    <!-- Accessibility & convenience -->
+    <string name="ease_of_use">Ease of Use</string>
+    <string name="favorites_only_title">Favorites Only (My Channels)</string>
+    <string name="favorites_only_hint">When on, only your favorite channels are shown.</string>
+    <string name="favorites_only_fallback_hint">Showing all channels because you have no favorites yet.</string>
+    <string name="audio_boost_title">Audio Boost (+6 dB)</string>
+    <string name="audio_boost_hint">Makes quiet broadcasts easier to hear. Does not change device volume.</string>
+    <string name="auto_play_last_touch_title">Play last channel on launch</string>
+    <string name="auto_play_last_touch_hint">Opens straight into the last channel you watched.</string>
 </resources>

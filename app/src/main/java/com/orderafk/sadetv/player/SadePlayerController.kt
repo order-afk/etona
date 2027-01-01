@@ -2,6 +2,7 @@ package com.orderafk.sadetv.player
 
 import android.app.ActivityManager
 import android.content.Context
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -31,6 +32,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
+/** Minimal wrapper around [LoudnessEnhancer] so JVM/Robolectric tests can verify lifecycle deterministically. */
+internal interface AudioBoostEffect {
+    fun setTargetGain(gainMb: Int)
+    fun setEnabled(enabled: Boolean)
+    fun release()
+}
+
+private inline fun runSafely(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Throwable) {
+        // Unsupported AudioEffect implementations on some TV boxes or Robolectric.
+    }
+}
+
+private class PlatformAudioBoostEffect(audioSessionId: Int) : AudioBoostEffect {
+    private val enhancer: LoudnessEnhancer? =
+        runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull()
+
+    override fun setTargetGain(gainMb: Int) = runSafely { enhancer?.setTargetGain(gainMb) }
+
+    override fun setEnabled(enabled: Boolean) = runSafely { enhancer?.enabled = enabled }
+
+    override fun release() = runSafely { enhancer?.release() }
+}
+
 /**
  * Owns the app's only ExoPlayer and hides every source failure it can: a
  * broken or stalled stream is replaced by the channel's next one, and only a
@@ -48,6 +75,7 @@ class SadePlayerController internal constructor(
     private val metered: StateFlow<Boolean>,
     scope: CoroutineScope,
     private val renderersFactory: RenderersFactory,
+    private val audioBoostFactory: (audioSessionId: Int) -> AudioBoostEffect = { PlatformAudioBoostEffect(it) },
 ) {
     constructor(
         context: Context,
@@ -95,6 +123,10 @@ class SadePlayerController internal constructor(
     private var policy = QualityPolicy.TOUCH_BASIC
 
     private var trackSelector: DefaultTrackSelector? = null
+    private var audioBoostEnabled = false
+    private var audioSessionId = C.AUDIO_SESSION_ID_UNSET
+    private var audioBoostEffect: AudioBoostEffect? = null
+    private var audioBoostAttachedSessionId = C.AUDIO_SESSION_ID_UNSET
     private var playlist: List<Channel> = emptyList()
     private var channel: Channel? = null
 
@@ -194,6 +226,18 @@ class SadePlayerController internal constructor(
         if (failed && foreground && updated.streams != current.streams) startChannel()
     }
 
+    /** Updates the playlist used by [next] and [previous] without interrupting playback. */
+    internal fun updatePlaylist(channels: List<Channel>) {
+        playlist = channels
+    }
+
+    /** Enables or disables the capped +6 dB [LoudnessEnhancer] boost without touching device volume. */
+    fun setAudioBoostEnabled(enabled: Boolean) {
+        if (audioBoostEnabled == enabled) return
+        audioBoostEnabled = enabled
+        syncAudioBoost()
+    }
+
     fun next() = step(1)
 
     fun previous() = step(-1)
@@ -217,6 +261,7 @@ class SadePlayerController internal constructor(
         // Keeps the media item, and with it the last picture on the screen.
         _player.value?.stop()
         _state.value = PlaybackState.Paused(current, byUser = true)
+        releaseAudioBoost()
     }
 
     /** Continues after [PlaybackState.Paused], jumping back to live. Does nothing while something is on air. */
@@ -230,6 +275,7 @@ class SadePlayerController internal constructor(
     fun toggleMute() {
         _muted.value = !_muted.value
         _player.value?.volume = volume()
+        syncAudioBoost()
     }
 
     private fun volume() = if (_muted.value) 0f else 1f
@@ -246,6 +292,7 @@ class SadePlayerController internal constructor(
         channel = null
         fallback = null
         halt()
+        releaseAudioBoost()
         _state.value = PlaybackState.Idle
     }
 
@@ -426,6 +473,10 @@ class SadePlayerController internal constructor(
      * instead of event payloads, so leftovers of a replaced stream are ignored.
      */
     private val listener = object : Player.Listener {
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            this@SadePlayerController.onAudioSessionIdChanged(audioSessionId)
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             val current = channel ?: return
             if (fallback == null || !foreground || player !== _player.value) return
@@ -443,6 +494,7 @@ class SadePlayerController internal constructor(
                     fallback = null
                     halt()
                     _state.value = PlaybackState.Paused(current)
+                    releaseAudioBoost()
                 }
                 player.playbackState == Player.STATE_READY -> onReady(current)
                 player.playbackState == Player.STATE_BUFFERING -> onBuffering(current)
@@ -458,6 +510,7 @@ class SadePlayerController internal constructor(
         }
         recovering = false
         _state.value = PlaybackState.Playing(current)
+        syncAudioBoost()
     }
 
     private fun onBuffering(current: Channel) {
@@ -563,6 +616,48 @@ class SadePlayerController internal constructor(
         stableTimerRunning = false
     }
 
+    // --------------------------------------------------------- Audio Boost
+
+    internal fun onAudioSessionIdChanged(newSessionId: Int) {
+        if (audioSessionId == newSessionId) return
+        audioSessionId = newSessionId
+        if (audioBoostAttachedSessionId != newSessionId) {
+            releaseAudioBoost()
+        }
+        syncAudioBoost()
+    }
+
+    private fun syncAudioBoost() {
+        val validSession = audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId != 0
+        val isPaused = _state.value is PlaybackState.Paused
+        val shouldEnable = audioBoostEnabled && !_muted.value && !isPaused
+        if (!validSession || !shouldEnable) {
+            audioBoostEffect?.let { runSafely { it.setEnabled(false) } }
+            if (!validSession) releaseAudioBoost()
+            return
+        }
+        if (audioBoostEffect == null || audioBoostAttachedSessionId != audioSessionId) {
+            releaseAudioBoost()
+            val created = runCatching { audioBoostFactory(audioSessionId) }.getOrNull() ?: return
+            audioBoostEffect = created
+            audioBoostAttachedSessionId = audioSessionId
+        }
+        audioBoostEffect?.let { effect ->
+            runSafely { effect.setTargetGain(AUDIO_BOOST_TARGET_GAIN_MB.coerceAtMost(MAX_AUDIO_BOOST_GAIN_MB)) }
+            runSafely { effect.setEnabled(true) }
+        }
+    }
+
+    private fun releaseAudioBoost() {
+        val old = audioBoostEffect
+        audioBoostEffect = null
+        audioBoostAttachedSessionId = C.AUDIO_SESSION_ID_UNSET
+        old?.let {
+            runSafely { it.setEnabled(false) }
+            runSafely { it.release() }
+        }
+    }
+
     // -------------------------------------------------------------- Player
 
     private fun createPlayer(): ExoPlayer {
@@ -581,11 +676,15 @@ class SadePlayerController internal constructor(
                 it.volume = volume()
                 trackSelector = selector
                 _player.value = it
+                audioSessionId = it.audioSessionId
+                syncAudioBoost()
             }
     }
 
     private fun releasePlayer() {
         cancelTimers()
+        releaseAudioBoost()
+        audioSessionId = C.AUDIO_SESSION_ID_UNSET
         val old = _player.value ?: return
         _player.value = null
         trackSelector = null
@@ -594,6 +693,10 @@ class SadePlayerController internal constructor(
     }
 
     internal companion object {
+        /** Target gain for the optional loudness boost (+6 dB = 600 mB). */
+        const val AUDIO_BOOST_TARGET_GAIN_MB = 600
+        private const val MAX_AUDIO_BOOST_GAIN_MB = 600
+
         /** Longest wait for a stream to connect or recover (SPEC §6). */
         const val STALL_TIMEOUT_MS = 8_000L
 

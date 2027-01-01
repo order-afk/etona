@@ -18,6 +18,7 @@ internal interface PlayerActions {
     fun onTogglePause()
     fun onToggleMute()
     fun onToggleFavorite(channelId: String)
+    fun onAudioBoostEnabled(enabled: Boolean) {}
     fun onPlaybackAction(action: PlaybackAction)
     fun onExit()
 }
@@ -26,6 +27,9 @@ internal interface SettingsActions {
     fun onLanguage(language: AppLanguage)
     fun onThemeMode(mode: ThemeMode)
     fun onUiMode(mode: UiMode)
+    fun onFavoritesOnlyMode(enabled: Boolean) {}
+    fun onAudioBoostEnabled(enabled: Boolean) {}
+    fun onAutoPlayLastChannelOnTouch(enabled: Boolean) {}
     fun onSaveRemoteUrl(url: String)
     fun onRefresh()
     fun onExternalEnabled(enabled: Boolean)
@@ -46,6 +50,7 @@ internal open class ViewModelPlayerActions(
     override fun onTogglePause() = viewModel.togglePause()
     override fun onToggleMute() = viewModel.toggleMute()
     override fun onToggleFavorite(channelId: String) = viewModel.toggleFavorite(channelId)
+    override fun onAudioBoostEnabled(enabled: Boolean) = viewModel.setAudioBoostEnabled(enabled)
     override fun onPlaybackAction(action: PlaybackAction) = viewModel.perform(action)
     override fun onExit() = exit()
 }
@@ -57,6 +62,9 @@ internal class ViewModelSettingsActions(
     override fun onLanguage(language: AppLanguage) = viewModel.setLanguage(language)
     override fun onThemeMode(mode: ThemeMode) = viewModel.setThemeMode(mode)
     override fun onUiMode(mode: UiMode) = viewModel.setUiMode(mode)
+    override fun onFavoritesOnlyMode(enabled: Boolean) = viewModel.setFavoritesOnlyMode(enabled)
+    override fun onAudioBoostEnabled(enabled: Boolean) = viewModel.setAudioBoostEnabled(enabled)
+    override fun onAutoPlayLastChannelOnTouch(enabled: Boolean) = viewModel.setAutoPlayLastChannelOnTouch(enabled)
     override fun onSaveRemoteUrl(url: String) = viewModel.saveRemoteConfigUrl(url)
     override fun onRefresh() = viewModel.refreshChannels()
     override fun onExternalEnabled(enabled: Boolean) = viewModel.setExternalM3uEnabled(enabled)

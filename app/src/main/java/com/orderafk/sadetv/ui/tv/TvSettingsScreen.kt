@@ -169,6 +169,20 @@ private fun MainPage(
     Text(stringResource(R.string.ui_mode_hint), style = MaterialTheme.typography.bodyMedium)
     ChoiceRow(UI_MODE_OPTIONS, state.uiMode, null, actions::onUiMode)
 
+    SectionTitle(R.string.ease_of_use)
+    TvSwitchRow(
+        title = R.string.favorites_only_title,
+        hint = R.string.favorites_only_hint,
+        checked = state.favoritesOnlyMode,
+        onToggle = actions::onFavoritesOnlyMode,
+    )
+    TvSwitchRow(
+        title = R.string.audio_boost_title,
+        hint = R.string.audio_boost_hint,
+        checked = state.audioBoostEnabled,
+        onToggle = actions::onAudioBoostEnabled,
+    )
+
     SectionTitle(R.string.channel_source)
     AddressEntry(state.remoteConfigUrl, entryFocus(SettingsPage.REMOTE_URL)) { onOpen(SettingsPage.REMOTE_URL) }
     if (state.remoteUrlRejected) Status(stringResource(R.string.channel_source_invalid), isError = true)
@@ -214,6 +228,30 @@ private fun SectionTitle(@StringRes title: Int) = Text(
     style = MaterialTheme.typography.titleLarge,
     color = MaterialTheme.colorScheme.primary,
 )
+
+@Composable
+private fun TvSwitchRow(
+    @StringRes title: Int,
+    @StringRes hint: Int,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    TvItem(
+        onClick = { onToggle(!checked) },
+        modifier = Modifier.fillMaxWidth(),
+        role = Role.Switch,
+    ) {
+        Column(Modifier.weight(1f)) {
+            TvLine(stringResource(title), MaterialTheme.typography.titleMedium)
+            TvLine(stringResource(hint), MaterialTheme.typography.bodySmall)
+        }
+        Text(
+            text = stringResource(if (checked) R.string.switched_on else R.string.switched_off),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
 
 /** @param selectedFocus focuses the active option. */
 @Composable

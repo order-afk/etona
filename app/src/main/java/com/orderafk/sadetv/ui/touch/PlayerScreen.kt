@@ -211,6 +211,8 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     options = state.policy.options,
                     onAspectMode = actions::onSelectAspectMode,
                     onQuality = actions::onSelectQuality,
+                    audioBoostEnabled = state.audioBoostEnabled,
+                    onAudioBoostEnabled = actions::onAudioBoostEnabled,
                 )
             }
             null -> Unit

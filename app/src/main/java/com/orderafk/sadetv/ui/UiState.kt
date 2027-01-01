@@ -13,7 +13,15 @@ import com.orderafk.sadetv.player.QualityPolicy
 
 /** What the root needs to pick a theme and a UI. */
 @Immutable
-data class AppUiState(val language: AppLanguage, val themeMode: ThemeMode, val mode: PlaybackMode)
+data class AppUiState(
+    val language: AppLanguage,
+    val themeMode: ThemeMode,
+    val mode: PlaybackMode,
+    val autoPlayLastChannelOnTouch: Boolean = false,
+    val lastWatchedChannelId: String? = null,
+    val largeUiMode: Boolean = false,
+    val showClockOverlay: Boolean = false,
+)
 
 @Immutable
 data class ChannelUi(
@@ -52,6 +60,8 @@ data class HomeUiState(
     val channels: List<ChannelUi> = emptyList(),
     /** Every channel of every category, for the search. */
     val allChannels: List<ChannelUi> = emptyList(),
+    val favoritesOnlyMode: Boolean = false,
+    val favoritesOnlyEmptyFallback: Boolean = false,
 )
 
 @Immutable
@@ -68,6 +78,7 @@ data class PlayerUiState(
     val policy: QualityPolicy = QualityPolicy.TOUCH_BASIC,
     /** Muted inside the app; the volume of the device is a separate matter. */
     val isMuted: Boolean = false,
+    val audioBoostEnabled: Boolean = false,
 )
 
 enum class RefreshStatus { NONE, RUNNING, UPDATED, FAILED }
@@ -92,4 +103,9 @@ data class SettingsUiState(
     val externalM3uEnabled: Boolean = false,
     val externalUrlRejected: Boolean = false,
     val externalStatus: ExternalStatus = ExternalStatus.Off,
+    val favoritesOnlyMode: Boolean = false,
+    val audioBoostEnabled: Boolean = false,
+    val largeUiMode: Boolean = false,
+    val showClockOverlay: Boolean = false,
+    val autoPlayLastChannelOnTouch: Boolean = false,
 )

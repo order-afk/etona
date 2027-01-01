@@ -678,6 +678,9 @@ class TvScreensTest {
         focused("Favorilerden çıkar")
 
         press(Key.DirectionDown)
+        focused("Ses Yükseltme (+6 dB)")
+
+        press(Key.DirectionDown)
         focused("Tema")
         press(Key.DirectionCenter)
         focused("Koyu")

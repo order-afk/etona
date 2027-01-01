@@ -703,6 +703,68 @@ class MainViewModelTest {
         assertEquals(listOf("a", "b", "c"), shown())
     }
 
+    @Test
+    fun favoritesOnly_withZeroFavorites_fallsBackToFullListWithHintFlag() {
+        start()
+        model.toggleFavorite("a")
+        model.toggleFavorite("c")
+        await("emptied") { shown().isEmpty() }
+
+        model.setFavoritesOnlyMode(true)
+        await("fallback") {
+            model.home.value.favoritesOnlyMode && model.home.value.favoritesOnlyEmptyFallback
+        }
+        assertEquals(listOf("a", "b", "c", "d"), model.home.value.allChannels.map { it.id })
+        assertTrue(model.home.value.categories.size > 1)
+    }
+
+    @Test
+    fun favoritesOnly_withSingleFavorite_filtersSearchAndDoesNotFallbackOnZap() {
+        server.audio("a")
+        start()
+        model.toggleFavorite("c")
+        await("single fav") { shown() == listOf("a") }
+
+        model.setFavoritesOnlyMode(true)
+        await("single fav only") {
+            model.home.value.favoritesOnlyMode &&
+                !model.home.value.favoritesOnlyEmptyFallback &&
+                model.home.value.allChannels.map { it.id } == listOf("a")
+        }
+        assertEquals(listOf("favoriler"), model.home.value.categories.map { it.id })
+        model.play("a")
+        awaitPlaying("a")
+        assertEquals(listOf("a"), model.player.value.playlist.map { it.id })
+        model.next()
+        awaitPlaying("a")
+        assertEquals("a", model.player.value.channel?.id)
+    }
+
+    @Test
+    fun favoritesOnly_withMultipleFavorites_restrictsHomeSearchAndZapping() {
+        server.audio("a")
+        server.audio("c")
+        start()
+        model.setFavoritesOnlyMode(true)
+        await("multi fav only") {
+            model.home.value.favoritesOnlyMode &&
+                !model.home.value.favoritesOnlyEmptyFallback &&
+                model.home.value.allChannels.map { it.id } == listOf("a", "c")
+        }
+        assertEquals(listOf("a", "c"), shown())
+        assertEquals(listOf("favoriler"), model.home.value.categories.map { it.id })
+
+        model.play("a")
+        awaitPlaying("a")
+        assertEquals(listOf("a", "c"), model.player.value.playlist.map { it.id })
+        model.next()
+        awaitPlaying("c")
+        assertEquals("c", model.player.value.channel?.id)
+        model.next()
+        awaitPlaying("a")
+        assertEquals("a", model.player.value.channel?.id)
+    }
+
     // ------------------------------------------------------------- Helpers
 
     /** Creates a view model as a fresh start of the app would. */

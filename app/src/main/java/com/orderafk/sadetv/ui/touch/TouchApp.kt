@@ -27,13 +27,34 @@ private enum class Screen { HOME, PLAYER, SETTINGS }
 @Composable
 fun TouchApp(viewModel: MainViewModel, controller: SadePlayerController, isDarkTheme: Boolean) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    var autoPlayConsumed by rememberSaveable { mutableStateOf(false) }
+    val appState by viewModel.app.collectAsStateWithLifecycle()
+    val homeState by viewModel.home.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        when {
-            // Coming from the TV UI, where a channel is always on.
-            screen != Screen.PLAYER -> viewModel.stopPlayback()
+        if (screen == Screen.PLAYER && controller.state.value.channel == null) {
             // Restored after process death: nothing is playing any more.
-            controller.state.value.channel == null -> screen = Screen.HOME
+            screen = Screen.HOME
+        }
+    }
+
+    LaunchedEffect(appState, homeState.isLoading) {
+        if (autoPlayConsumed) return@LaunchedEffect
+        if (screen == Screen.PLAYER) {
+            autoPlayConsumed = true
+            return@LaunchedEffect
+        }
+        val app = appState ?: return@LaunchedEffect
+        if (homeState.isLoading) return@LaunchedEffect
+        autoPlayConsumed = true
+        val lastId = app.lastWatchedChannelId
+        val hasValidLast = lastId != null && homeState.allChannels.any { it.id == lastId }
+        if (screen == Screen.HOME && app.autoPlayLastChannelOnTouch && hasValidLast) {
+            screen = Screen.PLAYER
+            viewModel.resumeLastChannel()
+        } else {
+            // Coming from the TV UI, where a channel is always on.
+            viewModel.stopPlayback()
         }
     }
 
