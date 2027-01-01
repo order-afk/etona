@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -67,6 +68,7 @@ import com.orderafk.sadetv.ui.ChannelUi
 import com.orderafk.sadetv.ui.HomeUiState
 import com.orderafk.sadetv.ui.categoryLabel
 import com.orderafk.sadetv.ui.searchChannels
+import com.orderafk.sadetv.ui.theme.LocalLargeUi
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 
 /**

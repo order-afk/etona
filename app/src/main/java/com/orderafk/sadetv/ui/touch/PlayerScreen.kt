@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -73,11 +75,13 @@ import com.orderafk.sadetv.ui.AutoHideEffect
 import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
+import com.orderafk.sadetv.ui.CornerClockBadge
 import com.orderafk.sadetv.ui.FullscreenEffect
 import com.orderafk.sadetv.ui.LandscapeEffect
 import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
+import com.orderafk.sadetv.ui.theme.LocalLargeUi
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 import kotlinx.coroutines.delay
 
@@ -272,19 +276,23 @@ private fun TopOverlay(
     onBack: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onOpenPicture: () -> Unit,
+    onRequestExit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val oneLine = windowWidth() >= WideLayoutMinWidth
+    val width = windowWidth()
+    val oneLine = width >= WideLayoutMinWidth
+    val compact = width < 420.dp
+    val largeUi = LocalLargeUi.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(OverlayColor)
             .safeDrawingPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -294,16 +302,26 @@ private fun TopOverlay(
                 contentColor = Color.White,
             ) {
                 Row(
-                    modifier = Modifier.heightIn(min = SadeTvDimens.MinTouchTarget).padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .heightIn(min = SadeTvDimens.minTouchTarget(largeUi))
+                        .padding(horizontal = if (compact) 10.dp else 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(painterResource(R.drawable.ic_back), contentDescription = null, Modifier.size(28.dp))
-                    Text(stringResource(R.string.back), style = MaterialTheme.typography.titleMedium)
+                    Icon(
+                        painterResource(R.drawable.ic_back),
+                        contentDescription = null,
+                        Modifier.size(if (compact) 22.dp else 28.dp),
+                    )
+                    Text(
+                        stringResource(R.string.channel_list_short),
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
                 }
             }
             // Keeps the icons at the edge, with or without the texts.
-            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Box(Modifier.weight(1f).padding(horizontal = if (oneLine) 8.dp else 0.dp)) {
                 if (oneLine && channel != null) ChannelTexts(channel)
             }
             if (channel != null) {
@@ -317,6 +335,32 @@ private fun TopOverlay(
                 )
             }
             OverlayIconButton(R.drawable.ic_settings, stringResource(R.string.picture_panel), onOpenPicture)
+            Surface(
+                onClick = onRequestExit,
+                modifier = Modifier
+                    .heightIn(min = SadeTvDimens.minTouchTarget(largeUi))
+                    .widthIn(min = 48.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_power),
+                        contentDescription = null,
+                        modifier = Modifier.size(if (compact) 18.dp else 22.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.close),
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         if (!oneLine && channel != null) ChannelTexts(channel)
     }
