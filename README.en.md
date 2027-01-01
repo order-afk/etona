@@ -135,6 +135,7 @@ turn the sound off there.
 | **Quality** | Chosen by screen, memory and connection, or by you. At most 1080p on a television and 1440p on phones and tablets. |
 | **Theme** | Light, dark, or as set on the device. |
 | **Language** | English or Turkish. The names of channels and programs stay as they are. |
+| **Ease of use** | Favorites Only (My Channels), Large View, Audio Boost (+6 dB), corner clock, auto-playing the last channel on launch on phones/tablets, a top-right Close button, and TV remote `1–9` keys for your first 9 favorites. |
 | **Your own list** | Channels from an M3U address appear in the category “External”. |
 
 ## Installation
