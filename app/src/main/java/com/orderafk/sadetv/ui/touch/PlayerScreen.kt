@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -95,6 +96,9 @@ private val FullLabelsMinWidth = 640.dp
 
 /** How long the answer to a tap on the star stays on screen. */
 private const val NOTICE_MS = 2_000L
+
+internal const val PLAYER_BACK_TAG = "player_back"
+internal const val PLAYER_EXIT_TAG = "player_exit"
 
 private enum class Panel { CHANNELS, PICTURE }
 
@@ -297,6 +301,7 @@ private fun TopOverlay(
         ) {
             Surface(
                 onClick = onBack,
+                modifier = Modifier.testTag(PLAYER_BACK_TAG),
                 shape = CardShape,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = Color.White,
@@ -338,6 +343,7 @@ private fun TopOverlay(
             Surface(
                 onClick = onRequestExit,
                 modifier = Modifier
+                    .testTag(PLAYER_EXIT_TAG)
                     .heightIn(min = SadeTvDimens.minTouchTarget(largeUi))
                     .widthIn(min = 48.dp),
                 shape = RoundedCornerShape(24.dp),

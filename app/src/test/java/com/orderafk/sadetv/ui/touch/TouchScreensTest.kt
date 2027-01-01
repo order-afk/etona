@@ -263,7 +263,7 @@ class TouchScreensTest {
         compose.mainClock.autoAdvance = false
         showPlayer(PlaybackState.Playing(CHANNEL))
         nextFrame()
-        val buttons = compose.onNodeWithText("Kanallar").getUnclippedBoundsInRoot()
+        val buttons = compose.onNodeWithTag(PLAYER_BACK_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
         val name = compose.onNodeWithText("Kanal 0").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Below the buttons", name.top >= buttons.bottom)
 
@@ -464,7 +464,7 @@ class TouchScreensTest {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, orientation())
         val waysBack = listOf(
             { compose.onNodeWithText("Küçült").performClick(); Unit },
-            { compose.onNodeWithText("Kanallar").performClick(); Unit },
+            { compose.onNodeWithTag(PLAYER_BACK_TAG).performClick(); Unit },
             { pressBack() },
         )
         for (back in waysBack) {
@@ -618,8 +618,25 @@ class TouchScreensTest {
     @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
     fun player_narrowPhoneTopOverlayCloseOpensDialogWithoutSingleTapExit() {
         showPlayer(PlaybackState.Playing(CHANNEL))
-        compose.onNodeWithText("Kanallar").assertIsDisplayed()
-        compose.onNodeWithText("Kapat").assertIsDisplayed().performClick()
+        val backBounds = compose.onNodeWithTag(PLAYER_BACK_TAG)
+            .assertIsDisplayed()
+            .assert(hasText("Kanallar"))
+            .assertHeightIsAtLeast(48.dp)
+            .getUnclippedBoundsInRoot()
+        val starBounds = controls("Favorilerden çıkar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val gearBounds = controls("Görüntü ve kalite").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val exitNode = compose.onNodeWithTag(PLAYER_EXIT_TAG)
+            .assertIsDisplayed()
+            .assert(hasText("Kapat"))
+            .assertHeightIsAtLeast(48.dp)
+        val exitBounds = exitNode.getUnclippedBoundsInRoot()
+        val nameBounds = compose.onNodeWithText("Kanal 0").assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        assertTrue("back and star do not collide", backBounds.right <= starBounds.left)
+        assertTrue("gear and close do not collide", gearBounds.right <= exitBounds.left)
+        assertTrue("channel text sits on its own line below controls", nameBounds.top >= backBounds.bottom)
+
+        exitNode.performClick()
         compose.onNodeWithText("Televizyon kapatılsın mı?").assertIsDisplayed()
         assertFalse("must not single-tap exit", "closeApp" in events)
 
@@ -627,7 +644,7 @@ class TouchScreensTest {
         compose.onNodeWithText("Televizyon kapatılsın mı?").assertDoesNotExist()
         assertFalse("watch keeps playing", "closeApp" in events)
 
-        compose.onNodeWithText("Kapat").performClick()
+        compose.onNodeWithTag(PLAYER_EXIT_TAG).performClick()
         compose.onNodeWithText("Televizyon kapatılsın mı?").assertIsDisplayed()
         // Inside the AlertDialog, the confirm button is the last "Kapat" node.
         compose.onAllNodes(hasText("Kapat")).fetchSemanticsNodes().let { assertEquals(2, it.size) }
