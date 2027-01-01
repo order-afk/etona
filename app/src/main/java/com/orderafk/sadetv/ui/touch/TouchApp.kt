@@ -31,12 +31,14 @@ fun TouchApp(viewModel: MainViewModel, controller: SadePlayerController, isDarkT
     val appState by viewModel.app.collectAsStateWithLifecycle()
     val homeState by viewModel.home.collectAsStateWithLifecycle()
 
-    LaunchedEffect(appState, homeState.isLoading) {
+    LaunchedEffect(Unit) {
         if (screen == Screen.PLAYER && controller.state.value.channel == null) {
             // Restored after process death: nothing is playing any more.
             screen = Screen.HOME
-            return@LaunchedEffect
         }
+    }
+
+    LaunchedEffect(appState, homeState.isLoading) {
         if (autoPlayConsumed) return@LaunchedEffect
         if (screen == Screen.PLAYER) {
             autoPlayConsumed = true

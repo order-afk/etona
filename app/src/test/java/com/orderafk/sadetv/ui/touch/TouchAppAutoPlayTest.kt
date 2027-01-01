@@ -4,10 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
 import com.orderafk.sadetv.data.channels.ChannelRepository
@@ -64,6 +64,7 @@ class TouchAppAutoPlayTest {
     private val configServer = MockWebServer()
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val viewModels = ViewModelStore()
 
     private lateinit var client: OkHttpClient
     private lateinit var database: EpgDatabase
@@ -93,6 +94,7 @@ class TouchAppAutoPlayTest {
 
     @After
     fun tearDown() {
+        viewModels.clear()
         controller.release()
         scope.cancel()
         storeScope.cancel()
@@ -145,6 +147,7 @@ class TouchAppAutoPlayTest {
             isTelevision = false,
             touchPolicy = MutableStateFlow(QualityPolicy.TOUCH_BASIC),
         )
+        viewModels.put("main", model)
 
         compose.setContent {
             val state = model.app.collectAsStateWithLifecycle().value ?: return@setContent
@@ -160,8 +163,8 @@ class TouchAppAutoPlayTest {
         }
         compose.onNodeWithText("Kanal B").assertIsDisplayed()
 
-        // Press Back button in player top bar -> returns to Home and stops playback without re-triggering auto-play
-        compose.onNodeWithText("Geri").performClick()
+        // Press Back -> returns to Home and stops playback without re-triggering auto-play
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(timeoutMillis = 10_000) {
             controller.state.value == PlaybackState.Idle
         }
