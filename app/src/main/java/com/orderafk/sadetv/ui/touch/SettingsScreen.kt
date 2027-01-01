@@ -201,6 +201,18 @@ private fun EaseOfUseSection(state: SettingsUiState, actions: SettingsActions) =
         checked = state.autoPlayLastChannelOnTouch,
         onToggle = actions::onAutoPlayLastChannelOnTouch,
     )
+    ToggleRow(
+        title = R.string.large_ui_title,
+        hint = R.string.large_ui_hint,
+        checked = state.largeUiMode,
+        onToggle = actions::onLargeUiMode,
+    )
+    ToggleRow(
+        title = R.string.clock_overlay_title,
+        hint = R.string.clock_overlay_hint,
+        checked = state.showClockOverlay,
+        onToggle = actions::onShowClockOverlay,
+    )
 }
 
 @Composable

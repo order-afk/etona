@@ -765,6 +765,37 @@ class MainViewModelTest {
         assertEquals("a", model.player.value.channel?.id)
     }
 
+    @Test
+    fun playFavoriteSlot_selectsOrderedFavoriteOrReturnsNull() {
+        server.audio("a")
+        server.audio("c")
+        start()
+        // Default favorites in catalog order are a (slot 1), c (slot 2).
+        val first = model.playFavoriteSlot(1)
+        assertEquals("a", first?.id)
+        awaitPlaying("a")
+
+        val second = model.playFavoriteSlot(2)
+        assertEquals("c", second?.id)
+        awaitPlaying("c")
+
+        assertNull("slot 5 is empty", model.playFavoriteSlot(5))
+        assertEquals("c", model.player.value.channel?.id)
+        assertNull("slot 0 out of range", model.playFavoriteSlot(0))
+        assertNull("slot 10 out of range", model.playFavoriteSlot(10))
+    }
+
+    @Test
+    fun playerState_exposesLargeUiAndClockOverlay() {
+        start()
+        model.setLargeUiMode(true)
+        model.setShowClockOverlay(true)
+        await("player prefs") {
+            model.player.value.largeUiMode && model.player.value.showClockOverlay &&
+                model.app.value?.largeUiMode == true && model.app.value?.showClockOverlay == true
+        }
+    }
+
     // ------------------------------------------------------------- Helpers
 
     /** Creates a view model as a fresh start of the app would. */

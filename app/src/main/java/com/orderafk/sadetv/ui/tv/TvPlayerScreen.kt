@@ -53,6 +53,7 @@ import com.orderafk.sadetv.ui.AutoHideEffect
 import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
+import com.orderafk.sadetv.ui.CornerClockBadge
 import com.orderafk.sadetv.ui.FullscreenEffect
 import com.orderafk.sadetv.ui.HomeUiState
 import com.orderafk.sadetv.ui.MutedBadge
@@ -85,7 +86,11 @@ internal interface TvPlayerActions : PlayerActions {
 }
 
 internal const val INFO_BAR_TAG = "info_bar"
-private const val EXIT_CONFIRM_MS = 2_000L
+internal const val EXIT_DIALOG_TAG = "tv_exit_dialog"
+internal const val NUMBER_OSD_TAG = "tv_number_osd"
+private const val NUMBER_OSD_MS = 2_000L
+
+private data class NumberOsd(val text: String, val token: Int)
 
 /**
  * Fullscreen TV with the G10 key map (SPEC §4.2). Without an overlay the root
@@ -113,7 +118,9 @@ internal fun TvPlayerScreen(
     var scheduleOpen by remember { mutableStateOf(false) }
     var infoVisible by rememberSaveable { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
-    var exitArmed by remember { mutableStateOf(false) }
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
+    var numberOsd by remember { mutableStateOf<NumberOsd?>(null) }
+    var osdToken by remember { mutableIntStateOf(0) }
     val rootFocus = remember { FocusRequester() }
     var rootFocused by remember { mutableStateOf(false) }
     var refocus by remember { mutableIntStateOf(0) }
@@ -121,6 +128,7 @@ internal fun TvPlayerScreen(
     val playback = state.playback
     // Nothing to watch: keep the channel name and the buttons in view.
     val pinned = playback is PlaybackState.Failed || playback is PlaybackState.Paused
+    val emptySlotFormat = stringResource(R.string.tv_favorite_slot_empty)
 
     fun showInfo() {
         interactions++
@@ -134,27 +142,27 @@ internal fun TvPlayerScreen(
     }
 
     FullscreenEffect(keepScreenOn = !pinned)
-    AutoHideEffect(infoVisible && !pinned && overlay == TvOverlay.NONE, interactions) { infoVisible = false }
+    AutoHideEffect(infoVisible && !pinned && overlay == TvOverlay.NONE && !confirmExit, interactions) { infoVisible = false }
     LaunchedEffect(state.channel?.id) { showInfo() }
-    LaunchedEffect(overlay) {
-        if (overlay == TvOverlay.NONE) rootFocus.tryRequestFocus() else exitArmed = false
+    LaunchedEffect(overlay, confirmExit) {
+        if (overlay == TvOverlay.NONE && !confirmExit) rootFocus.tryRequestFocus()
+        if (overlay != TvOverlay.NONE) confirmExit = false
     }
     // Buttons lose the focus when a finger is used, and can only take it again once the remote is back.
     val inputMode = LocalInputModeManager.current.inputMode
     LaunchedEffect(inputMode, rootFocused) {
         if (inputMode == InputMode.Keyboard && rootFocused && overlay != TvOverlay.NONE) refocus++
     }
-    LaunchedEffect(exitArmed) {
-        if (exitArmed) {
-            delay(EXIT_CONFIRM_MS)
-            exitArmed = false
-        }
+    LaunchedEffect(numberOsd?.token) {
+        val shown = numberOsd ?: return@LaunchedEffect
+        delay(NUMBER_OSD_MS)
+        if (numberOsd?.token == shown.token) numberOsd = null
     }
     BackHandler {
         when {
+            confirmExit -> confirmExit = false
             overlay != TvOverlay.NONE -> overlay = TvOverlay.NONE
-            exitArmed -> actions.onExit()
-            else -> exitArmed = true
+            else -> confirmExit = true
         }
     }
 
@@ -187,10 +195,26 @@ internal fun TvPlayerScreen(
                     if (!event.isRepeat) backDispatcher?.onBackPressed()
                     return@onKeyEvent true
                 }
+                if (confirmExit) return@onKeyEvent rootFocused && key in NAVIGATION_KEYS
                 if (overlay != TvOverlay.NONE) {
                     // The overlay lost its focus, e.g. because the focused row is gone: give it back.
                     if (rootFocused && key in NAVIGATION_KEYS) refocus++
                     return@onKeyEvent rootFocused && key in NAVIGATION_KEYS
+                }
+                val slot = key.numberKeySlot()
+                if (slot != null) {
+                    if (!event.isRepeat) {
+                        val target = home.allChannels.filter { it.isFavorite }.getOrNull(slot - 1)
+                        osdToken++
+                        if (target != null) {
+                            showInfo()
+                            actions.onZap(target.id)
+                            numberOsd = NumberOsd("$slot · ${target.name}", osdToken)
+                        } else {
+                            numberOsd = NumberOsd(emptySlotFormat.format(slot), osdToken)
+                        }
+                    }
+                    return@onKeyEvent true
                 }
                 val action: () -> Unit = when (key) {
                     Key.DirectionUp, Key.ChannelUp -> ({ showInfo(); actions.onNext() })
@@ -213,17 +237,26 @@ internal fun TvPlayerScreen(
 
         // An open panel would cover half of it.
         if (overlay == TvOverlay.NONE && (infoVisible || pinned)) state.channel?.let { InfoBar(it, clock) }
-        if (overlay == TvOverlay.NONE && state.isMuted) {
-            MutedBadge(
-                style = MaterialTheme.typography.bodySmall,
+        if (overlay == TvOverlay.NONE && (state.showClockOverlay || state.isMuted)) {
+            Row(
                 modifier = Modifier.align(Alignment.TopEnd).padding(32.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.showClockOverlay) {
+                    CornerClockBadge(style = MaterialTheme.typography.bodySmall, clock = clock)
+                }
+                if (state.isMuted) {
+                    MutedBadge(style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
+        numberOsd?.takeIf { overlay == TvOverlay.NONE && !confirmExit }?.let { NumberOsdBadge(it.text) }
         // Beside the schedule only a strip of it would be visible.
-        if (overlay != TvOverlay.DRAWER || !scheduleOpen) {
+        if (!confirmExit && (overlay != TvOverlay.DRAWER || !scheduleOpen)) {
             StatusCard(
                 playback = playback,
-                enabled = overlay == TvOverlay.NONE,
+                enabled = overlay == TvOverlay.NONE && !confirmExit,
                 rootFocused = rootFocused,
                 // Centered in the part of the screen that no panel covers.
                 modifier = Modifier.padding(
@@ -236,7 +269,6 @@ internal fun TvPlayerScreen(
                 onLeaving = { rootFocus.tryRequestFocus() },
             )
         }
-        if (exitArmed) ExitHint()
 
         val close = { overlay = TvOverlay.NONE }
         when (overlay) {
@@ -267,6 +299,16 @@ internal fun TvPlayerScreen(
                 onClose = close,
             )
             TvOverlay.SETTINGS -> settings(refocus, close)
+        }
+
+        if (confirmExit) {
+            ExitConfirmDialog(
+                onStay = { confirmExit = false },
+                onExit = {
+                    confirmExit = false
+                    actions.onExit()
+                },
+            )
         }
     }
 }
@@ -412,18 +454,100 @@ private fun CenteredPanel(modifier: Modifier, content: @Composable () -> Unit) =
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
 }
 
+private fun Key.numberKeySlot(): Int? = when (this) {
+    Key.One, Key.NumPad1 -> 1
+    Key.Two, Key.NumPad2 -> 2
+    Key.Three, Key.NumPad3 -> 3
+    Key.Four, Key.NumPad4 -> 4
+    Key.Five, Key.NumPad5 -> 5
+    Key.Six, Key.NumPad6 -> 6
+    Key.Seven, Key.NumPad7 -> 7
+    Key.Eight, Key.NumPad8 -> 8
+    Key.Nine, Key.NumPad9 -> 9
+    else -> null
+}
+
 @Composable
-private fun BoxScope.ExitHint() = TvPanelContent {
+private fun BoxScope.NumberOsdBadge(text: String) = TvPanelContent {
     Text(
-        text = stringResource(R.string.tv_exit_hint),
+        text = text,
         modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = 32.dp)
+            .align(Alignment.TopStart)
+            .padding(32.dp)
+            .testTag(NUMBER_OSD_TAG)
             .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(2.dp, MaterialTheme.colorScheme.borderVariant, CardShape)
-            .padding(horizontal = 28.dp, vertical = 16.dp)
-            .semantics { liveRegion = LiveRegionMode.Assertive },
-        style = MaterialTheme.typography.titleLarge,
+            .background(Color.Black.copy(alpha = 0.72f))
+            .padding(horizontal = 24.dp, vertical = 14.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.headlineSmall,
+        color = Color.White,
     )
+}
+
+/**
+ * Large, D-pad-friendly exit confirmation overlay. Focus starts on "Kal"
+ * and stays trapped between the two buttons until the user chooses or presses Back.
+ */
+@Composable
+private fun BoxScope.ExitConfirmDialog(onStay: () -> Unit, onExit: () -> Unit) = TvPanelContent {
+    val stayFocus = remember { FocusRequester() }
+    val exitFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { stayFocus.tryRequestFocus() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.72f))
+            .blockTaps()
+            .testTag(EXIT_DIALOG_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(24.dp)
+                .widthIn(max = 560.dp)
+                .clip(CardShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(2.dp, MaterialTheme.colorScheme.borderVariant, CardShape)
+                .padding(horizontal = 36.dp, vertical = 28.dp)
+                .semantics { liveRegion = LiveRegionMode.Assertive },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.exit_confirm_title),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Row(
+                modifier = Modifier.onKeyEvent { event ->
+                    when (event.pressedKey) {
+                        Key.DirectionLeft -> {
+                            exitFocus.tryRequestFocus()
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            stayFocus.tryRequestFocus()
+                            true
+                        }
+                        Key.DirectionUp, Key.DirectionDown -> true
+                        else -> false
+                    }
+                },
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                TvButton(
+                    text = stringResource(R.string.tv_exit_confirm_exit),
+                    onClick = onExit,
+                    modifier = Modifier.focusRequester(exitFocus).widthIn(min = 160.dp),
+                )
+                TvButton(
+                    text = stringResource(R.string.tv_exit_confirm_stay),
+                    onClick = onStay,
+                    modifier = Modifier.focusRequester(stayFocus).widthIn(min = 160.dp),
+                    primary = true,
+                )
+            }
+        }
+    }
 }

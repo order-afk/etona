@@ -46,6 +46,8 @@ internal fun PicturePanel(
     onQuality: (VideoQuality) -> Unit,
     audioBoostEnabled: Boolean = false,
     onAudioBoostEnabled: (Boolean) -> Unit = {},
+    showClockOverlay: Boolean = false,
+    onShowClockOverlay: (Boolean) -> Unit = {},
 ) {
     // Taller than a phone held sideways.
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -91,6 +93,27 @@ internal fun PicturePanel(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Switch(checked = audioBoostEnabled, onCheckedChange = null)
+        }
+        SectionTitle(stringResource(R.string.clock_overlay_title))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SadeTvDimens.MinTouchTarget)
+                .toggleable(
+                    value = showClockOverlay,
+                    role = Role.Switch,
+                    onValueChange = onShowClockOverlay,
+                )
+                .padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.clock_overlay_hint),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Switch(checked = showClockOverlay, onCheckedChange = null)
         }
     }
 }

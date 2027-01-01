@@ -105,11 +105,12 @@
     <string name="switched_off">Off</string>
 
     <!-- Playback -->
-    <string name="playback_connecting">Opening the channel, please wait…</string>
-    <string name="playback_retrying" tools:ignore="TypographyEllipsis">Connecting, trying a backup source...</string>
+    <string name="playback_connecting" tools:ignore="TypographyEllipsis">Opening channel, please wait...</string>
+    <string name="playback_retrying" tools:ignore="TypographyEllipsis">Opening channel, please wait...</string>
+    <string name="playback_rebuffering" tools:ignore="TypographyEllipsis">Opening channel, please wait...</string>
     <string name="playback_paused">The channel is paused.</string>
-    <string name="playback_all_failed">This channel is not answering right now.</string>
-    <string name="playback_offline">There is no internet connection. Check your Wi-Fi.</string>
+    <string name="playback_all_failed">This channel is unavailable right now</string>
+    <string name="playback_offline">No internet connection</string>
     <string name="action_retry">Try Again</string>
     <string name="action_next_channel">Next Channel</string>
     <string name="action_resume">Resume</string>
@@ -139,4 +140,13 @@
     <string name="audio_boost_hint">Makes quiet broadcasts easier to hear. Does not change device volume.</string>
     <string name="auto_play_last_touch_title">Play last channel on launch</string>
     <string name="auto_play_last_touch_hint">Opens straight into the last channel you watched.</string>
+    <string name="large_ui_title">Large View</string>
+    <string name="large_ui_hint">Makes text and buttons larger with more room for channel cards.</string>
+    <string name="clock_overlay_title">Corner Clock</string>
+    <string name="clock_overlay_hint">Shows the clock in the top-right corner while watching.</string>
+    <string name="exit_confirm_title">Close TV?</string>
+    <string name="exit_confirm_watch">Watch</string>
+    <string name="tv_exit_confirm_exit">Exit</string>
+    <string name="tv_exit_confirm_stay">Stay</string>
+    <string name="tv_favorite_slot_empty">Favorite %1$d is empty</string>
 </resources>

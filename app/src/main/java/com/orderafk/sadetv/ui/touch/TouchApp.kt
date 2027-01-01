@@ -25,7 +25,12 @@ private enum class Screen { HOME, PLAYER, SETTINGS }
 
 /** Phone and tablet UI: channel grid, fullscreen player and settings. */
 @Composable
-fun TouchApp(viewModel: MainViewModel, controller: SadePlayerController, isDarkTheme: Boolean) {
+fun TouchApp(
+    viewModel: MainViewModel,
+    controller: SadePlayerController,
+    isDarkTheme: Boolean,
+    onExit: () -> Unit = {},
+) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var autoPlayConsumed by rememberSaveable { mutableStateOf(false) }
     val appState by viewModel.app.collectAsStateWithLifecycle()
@@ -75,6 +80,7 @@ fun TouchApp(viewModel: MainViewModel, controller: SadePlayerController, isDarkT
                         viewModel.setThemeMode(if (isDarkTheme) ThemeMode.LIGHT else ThemeMode.DARK)
                     },
                     onOpenSettings = { screen = Screen.SETTINGS },
+                    onExit = onExit,
                 )
             }
 
@@ -87,8 +93,10 @@ fun TouchApp(viewModel: MainViewModel, controller: SadePlayerController, isDarkT
                     }
                 }
                 // Always dark: bright panels next to a moving picture are tiring.
-                SadeTvTheme(ThemeMode.DARK) {
-                    PlayerScreen(state, actions) { PlayerHost(controller, Modifier.fillMaxSize(), state.aspectMode) }
+                SadeTvTheme(ThemeMode.DARK, largeUi = appState?.largeUiMode == true) {
+                    PlayerScreen(state, actions, onCloseApp = onExit) {
+                        PlayerHost(controller, Modifier.fillMaxSize(), state.aspectMode)
+                    }
                 }
             }
 

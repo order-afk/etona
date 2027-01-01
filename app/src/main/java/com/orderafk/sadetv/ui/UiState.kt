@@ -79,6 +79,8 @@ data class PlayerUiState(
     /** Muted inside the app; the volume of the device is a separate matter. */
     val isMuted: Boolean = false,
     val audioBoostEnabled: Boolean = false,
+    val largeUiMode: Boolean = false,
+    val showClockOverlay: Boolean = false,
 )
 
 enum class RefreshStatus { NONE, RUNNING, UPDATED, FAILED }

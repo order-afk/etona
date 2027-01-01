@@ -19,6 +19,7 @@ internal interface PlayerActions {
     fun onToggleMute()
     fun onToggleFavorite(channelId: String)
     fun onAudioBoostEnabled(enabled: Boolean) {}
+    fun onShowClockOverlay(enabled: Boolean) {}
     fun onPlaybackAction(action: PlaybackAction)
     fun onExit()
 }
@@ -29,6 +30,8 @@ internal interface SettingsActions {
     fun onUiMode(mode: UiMode)
     fun onFavoritesOnlyMode(enabled: Boolean) {}
     fun onAudioBoostEnabled(enabled: Boolean) {}
+    fun onLargeUiMode(enabled: Boolean) {}
+    fun onShowClockOverlay(enabled: Boolean) {}
     fun onAutoPlayLastChannelOnTouch(enabled: Boolean) {}
     fun onSaveRemoteUrl(url: String)
     fun onRefresh()
@@ -51,6 +54,7 @@ internal open class ViewModelPlayerActions(
     override fun onToggleMute() = viewModel.toggleMute()
     override fun onToggleFavorite(channelId: String) = viewModel.toggleFavorite(channelId)
     override fun onAudioBoostEnabled(enabled: Boolean) = viewModel.setAudioBoostEnabled(enabled)
+    override fun onShowClockOverlay(enabled: Boolean) = viewModel.setShowClockOverlay(enabled)
     override fun onPlaybackAction(action: PlaybackAction) = viewModel.perform(action)
     override fun onExit() = exit()
 }
@@ -64,6 +68,8 @@ internal class ViewModelSettingsActions(
     override fun onUiMode(mode: UiMode) = viewModel.setUiMode(mode)
     override fun onFavoritesOnlyMode(enabled: Boolean) = viewModel.setFavoritesOnlyMode(enabled)
     override fun onAudioBoostEnabled(enabled: Boolean) = viewModel.setAudioBoostEnabled(enabled)
+    override fun onLargeUiMode(enabled: Boolean) = viewModel.setLargeUiMode(enabled)
+    override fun onShowClockOverlay(enabled: Boolean) = viewModel.setShowClockOverlay(enabled)
     override fun onAutoPlayLastChannelOnTouch(enabled: Boolean) = viewModel.setAutoPlayLastChannelOnTouch(enabled)
     override fun onSaveRemoteUrl(url: String) = viewModel.saveRemoteConfigUrl(url)
     override fun onRefresh() = viewModel.refreshChannels()

@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,11 +76,13 @@ import com.orderafk.sadetv.ui.AutoHideEffect
 import com.orderafk.sadetv.ui.CardShape
 import com.orderafk.sadetv.ui.ChannelLogo
 import com.orderafk.sadetv.ui.ChannelUi
+import com.orderafk.sadetv.ui.CornerClockBadge
 import com.orderafk.sadetv.ui.FullscreenEffect
 import com.orderafk.sadetv.ui.LandscapeEffect
 import com.orderafk.sadetv.ui.MutedBadge
 import com.orderafk.sadetv.ui.PlayerActions
 import com.orderafk.sadetv.ui.PlayerUiState
+import com.orderafk.sadetv.ui.theme.LocalLargeUi
 import com.orderafk.sadetv.ui.theme.SadeTvDimens
 import kotlinx.coroutines.delay
 
@@ -92,13 +97,23 @@ private val FullLabelsMinWidth = 640.dp
 /** How long the answer to a tap on the star stays on screen. */
 private const val NOTICE_MS = 2_000L
 
+internal const val PLAYER_BACK_TAG = "player_back"
+internal const val PLAYER_EXIT_TAG = "player_exit"
+
 private enum class Panel { CHANNELS, PICTURE }
 
 /** @param video the video surface, drawn below everything else. */
 @Composable
-internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @Composable () -> Unit) {
+internal fun PlayerScreen(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    onCloseApp: () -> Unit = {},
+    clock: () -> Long = System::currentTimeMillis,
+    video: @Composable () -> Unit,
+) {
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
     // Turned sideways with "Tam ekran". Lasts until the user turns it back or leaves the player.
     var enlarged by rememberSaveable { mutableStateOf(false) }
     var interactions by remember { mutableIntStateOf(0) }
@@ -109,11 +124,11 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
     var bottomBarHeight by remember { mutableIntStateOf(0) }
 
     val playback = state.playback
-    // Nothing to watch: keep "Geri" and the channel list in reach.
+    // Nothing to watch: keep "Kanallar" and the channel list in reach.
     val pinned = playback is PlaybackState.Failed || playback is PlaybackState.Paused
 
     FullscreenEffect(keepScreenOn = !pinned && playback != PlaybackState.Idle)
-    AutoHideEffect(controlsVisible && !pinned && panel == null, interactions) { controlsVisible = false }
+    AutoHideEffect(controlsVisible && !pinned && panel == null && !confirmExit, interactions) { controlsVisible = false }
     LaunchedEffect(state.channel?.id, state.channel?.isFavorite) {
         // Not for the stored state, which arrives without anyone asking for it.
         if (starTapped) {
@@ -125,6 +140,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
     LandscapeEffect(enlarged)
     val onBack = {
         when {
+            confirmExit -> confirmExit = false
             panel != null -> panel = null
             enlarged -> enlarged = false
             else -> actions.onExit()
@@ -153,6 +169,7 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     actions.onToggleFavorite(id)
                 },
                 onOpenPicture = { interactions++; panel = Panel.PICTURE },
+                onRequestExit = { interactions++; confirmExit = true },
                 modifier = Modifier.align(Alignment.TopStart).onSizeChanged { topBarHeight = it.height },
             )
             BottomOverlay(
@@ -185,11 +202,19 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                         ),
                 )
             }
-        } else if (state.isMuted) {
-            MutedBadge(
-                style = MaterialTheme.typography.labelMedium,
+        } else if (state.showClockOverlay || state.isMuted) {
+            Row(
                 modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp),
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.showClockOverlay) {
+                    CornerClockBadge(style = MaterialTheme.typography.labelMedium, clock = clock)
+                }
+                if (state.isMuted) {
+                    MutedBadge(style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
 
         StatusMessage(playback, actions::onPlaybackAction)
@@ -213,10 +238,34 @@ internal fun PlayerScreen(state: PlayerUiState, actions: PlayerActions, video: @
                     onQuality = actions::onSelectQuality,
                     audioBoostEnabled = state.audioBoostEnabled,
                     onAudioBoostEnabled = actions::onAudioBoostEnabled,
+                    showClockOverlay = state.showClockOverlay,
+                    onShowClockOverlay = actions::onShowClockOverlay,
                 )
             }
             null -> Unit
         }
+    }
+
+    if (confirmExit) {
+        // Pre-read here: LocalizedContent does not penetrate separate AlertDialog windows.
+        val title = stringResource(R.string.exit_confirm_title)
+        val confirmLabel = stringResource(R.string.close)
+        val cancelLabel = stringResource(R.string.exit_confirm_watch)
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            confirmButton = {
+                PrimaryButton(
+                    text = confirmLabel,
+                    onClick = {
+                        confirmExit = false
+                        onCloseApp()
+                    },
+                )
+            },
+            dismissButton = { SecondaryButton(cancelLabel, { confirmExit = false }) },
+            title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+            shape = CardShape,
+        )
     }
 }
 
@@ -231,38 +280,53 @@ private fun TopOverlay(
     onBack: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onOpenPicture: () -> Unit,
+    onRequestExit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val oneLine = windowWidth() >= WideLayoutMinWidth
+    val width = windowWidth()
+    val oneLine = width >= WideLayoutMinWidth
+    val compact = width < 420.dp
+    val largeUi = LocalLargeUi.current
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(OverlayColor)
             .safeDrawingPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 onClick = onBack,
+                modifier = Modifier.testTag(PLAYER_BACK_TAG),
                 shape = CardShape,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = Color.White,
             ) {
                 Row(
-                    modifier = Modifier.heightIn(min = SadeTvDimens.MinTouchTarget).padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .heightIn(min = SadeTvDimens.minTouchTarget(largeUi))
+                        .padding(horizontal = if (compact) 10.dp else 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(painterResource(R.drawable.ic_back), contentDescription = null, Modifier.size(28.dp))
-                    Text(stringResource(R.string.back), style = MaterialTheme.typography.titleMedium)
+                    Icon(
+                        painterResource(R.drawable.ic_back),
+                        contentDescription = null,
+                        Modifier.size(if (compact) 22.dp else 28.dp),
+                    )
+                    Text(
+                        stringResource(R.string.channel_list_short),
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
                 }
             }
             // Keeps the icons at the edge, with or without the texts.
-            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Box(Modifier.weight(1f).padding(horizontal = if (oneLine) 8.dp else 0.dp)) {
                 if (oneLine && channel != null) ChannelTexts(channel)
             }
             if (channel != null) {
@@ -276,6 +340,33 @@ private fun TopOverlay(
                 )
             }
             OverlayIconButton(R.drawable.ic_settings, stringResource(R.string.picture_panel), onOpenPicture)
+            Surface(
+                onClick = onRequestExit,
+                modifier = Modifier
+                    .testTag(PLAYER_EXIT_TAG)
+                    .heightIn(min = SadeTvDimens.minTouchTarget(largeUi))
+                    .widthIn(min = 48.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_power),
+                        contentDescription = null,
+                        modifier = Modifier.size(if (compact) 18.dp else 22.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.close),
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         if (!oneLine && channel != null) ChannelTexts(channel)
     }
@@ -394,6 +485,7 @@ private fun RowScope.ControlButton(
     description: String = label,
     tint: Color = Color.White,
 ) {
+    val largeUi = LocalLargeUi.current
     Surface(
         onClick = onClick,
         modifier = Modifier.weight(1f).semantics { contentDescription = description },
@@ -403,14 +495,21 @@ private fun RowScope.ControlButton(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+            modifier = Modifier
+                .heightIn(min = if (largeUi) 84.dp else 72.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(painterResource(icon), contentDescription = null, Modifier.size(32.dp), tint = tint)
+            Icon(
+                painterResource(icon),
+                contentDescription = null,
+                Modifier.size(if (largeUi) 36.dp else 32.dp),
+                tint = tint,
+            )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = if (largeUi) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
